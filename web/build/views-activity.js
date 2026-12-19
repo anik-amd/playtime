@@ -54,7 +54,7 @@ function renderTimelineList(container, events) {
   container.innerHTML = `<div class="tl">${days.map((d, i) => `
     <div class="tl-day">
       <div class="tl-date-col">${esc(shortDay(d.date))}</div>
-      <div class="tl-rail"><span class="history-dot${i === 0 ? " now" : ""}"></span>${i < days.length - 1 ? `<span class="history-line"></span>` : ""}</div>
+      <div class="tl-rail"><span class="history-dot${i === 0 ? " now" : ""}"></span><span class="history-line"></span></div>
       <div class="tl-day-head">
         <span class="history-total">Played ${fmtDur(d.seconds)}</span>
         <span class="history-span">${d.sessions} ${d.sessions === 1 ? "session" : "sessions"}${d.notes ? " · " + d.notes + (d.notes === 1 ? " note" : " notes") : ""}</span>
