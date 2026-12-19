@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sync"
 	"time"
@@ -131,6 +132,8 @@ func main() {
 	var httpSrv *http.Server
 	var quitOnce sync.Once
 	quitDone := make(chan struct{})
+	restartRequested := make(chan struct{})
+	var restartOnce sync.Once
 	quit := func() {
 		quitOnce.Do(func() {
 			close(stop)
@@ -146,10 +149,24 @@ func main() {
 			close(quitDone)
 		})
 	}
+	requestRestart := func() {
+		restartOnce.Do(func() { close(restartRequested) })
+		quit()
+	}
+	darkFn := func() bool {
+		c := getCfg()
+		if c.Theme == app.ThemeDark {
+			return true
+		}
+		if c.Theme == app.ThemeLight {
+			return false
+		}
+		return platform.SystemUsesDarkTheme()
+	}
 
 	tray, trayErr := platform.NewTray("playtime", func() bool { return getCfg().Paused }, func() {
 		_ = platform.OpenURL(dashboardURL)
-	}, togglePause, quit)
+	}, togglePause, requestRestart, quit, darkFn)
 	if trayErr != nil {
 		log.Println("tray:", trayErr)
 	}
@@ -208,4 +225,16 @@ func main() {
 		}
 	}()
 	<-quitDone
+	select {
+	case <-restartRequested:
+		platform.ReleaseSingleInstance()
+		if exe, err := os.Executable(); err == nil {
+			cmd := exec.Command(exe, os.Args[1:]...)
+			if wd, err := os.Getwd(); err == nil {
+				cmd.Dir = wd
+			}
+			_ = cmd.Start()
+		}
+	default:
+	}
 }

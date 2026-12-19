@@ -30,3 +30,10 @@ func AcquireSingleInstance(name string) (bool, error) {
 	instanceHandle = handle
 	return true, nil
 }
+
+func ReleaseSingleInstance() {
+	if instanceHandle != 0 {
+		windows.CloseHandle(windows.Handle(instanceHandle))
+		instanceHandle = 0
+	}
+}

@@ -109,7 +109,9 @@ type Tray struct {
 	pausedFn      func() bool
 	onOpen        func()
 	onTogglePause func()
+	onRestart     func()
 	onQuit        func()
+	darkFn        func() bool
 }
 
 var (
@@ -119,8 +121,8 @@ var (
 	trayCallback  = syscall.NewCallback(trayWindowProc)
 )
 
-func NewTray(tooltip string, pausedFn func() bool, onOpen, onTogglePause, onQuit func()) (*Tray, error) {
-	t := &Tray{pausedFn: pausedFn, onOpen: onOpen, onTogglePause: onTogglePause, onQuit: onQuit}
+func NewTray(tooltip string, pausedFn func() bool, onOpen, onTogglePause, onRestart, onQuit func(), darkFn func() bool) (*Tray, error) {
+	t := &Tray{pausedFn: pausedFn, onOpen: onOpen, onTogglePause: onTogglePause, onRestart: onRestart, onQuit: onQuit, darkFn: darkFn}
 	trayMu.Lock()
 	trayActive = t
 	trayMu.Unlock()

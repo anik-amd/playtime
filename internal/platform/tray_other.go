@@ -6,7 +6,7 @@ import "errors"
 
 type Tray struct{}
 
-func NewTray(tooltip string, pausedFn func() bool, onOpen, onTogglePause, onQuit func()) (*Tray, error) {
+func NewTray(tooltip string, pausedFn func() bool, onOpen, onTogglePause, onRestart, onQuit func(), darkFn func() bool) (*Tray, error) {
 	return nil, errors.New("tray not supported on this platform")
 }
 
