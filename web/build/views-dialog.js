@@ -66,7 +66,7 @@ function openGameDialog(existing) {
       await api("POST", "/api/steam/apply", { gameId: saved.id, result: pendingResult });
     }
     await load();
-  });
+  }, { icon: existing ? "edit" : "plus" });
 
   const form = document.querySelector("#dlg-form");
   const cancel = document.getElementById("dlg-cancel");

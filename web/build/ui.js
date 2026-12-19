@@ -80,13 +80,14 @@ function escapeRegex(s) {
   return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function confirmDialog(title, message, confirmLabel, onConfirm) {
+function confirmDialog(title, message, confirmLabel, onConfirm, facts) {
   openDialog(title, `
     <p class="dialog-text">${esc(message)}</p>
+    ${facts && facts.length ? `<div class="dialog-facts">${facts.map(f => `<span class="dialog-fact">${esc(f)}</span>`).join("")}</div>` : ""}
     <div class="dialog-actions">
       <button type="button" class="btn btn-ghost" id="confirm-cancel">${icon("close")}Cancel</button>
       <button type="submit" class="btn btn-danger-solid" id="confirm-ok">${icon("trash")}${esc(confirmLabel)}</button>
-    </div>`, async () => { await onConfirm(); });
+    </div>`, async () => { await onConfirm(); }, { icon: "trash", tone: "danger" });
   const cancel = document.getElementById("confirm-cancel");
   if (cancel) {
     cancel.addEventListener("click", closeDialog);

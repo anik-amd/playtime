@@ -67,7 +67,7 @@ function openQuitDialog() {
     </div>`, async () => {
     await api("POST", "/api/quit", {});
     showStopped();
-  });
+  }, { icon: "power", tone: "danger" });
   const cancel = document.getElementById("quit-cancel");
   if (cancel) {
     cancel.addEventListener("click", closeDialog);

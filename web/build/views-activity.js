@@ -31,7 +31,7 @@ function openSessionDialog(gameId) {
       source: String(fd.get("source") || "manual"),
     });
     await load();
-  });
+  }, { icon: "timer" });
   const cancel = document.getElementById("dlg-cancel");
   if (cancel) cancel.addEventListener("click", closeDialog);
 }
@@ -159,7 +159,7 @@ function openJournalDialog(gameId, existing) {
     };
     await api("POST", `/api/games/${target}/journal`, body);
     await load();
-  });
+  }, { icon: existing ? "edit" : "journal" });
   const cancel = document.getElementById("dlg-cancel");
   if (cancel) cancel.addEventListener("click", closeDialog);
   if (pickGame) bindJournalCombo(selection);
@@ -226,9 +226,9 @@ function renderSessions(view) {
   bindActivate(root, "[data-goto]", r => navTo("#/game/" + r.dataset.goto));
   root.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
     const seg = segs.find(x => x.id === b.dataset.del);
-    confirmDialog("Delete session", seg ? `${fmtDateTime(seg.start)} · ${fmtDur(seg.seconds)}` : "This session will be removed.", "Delete", async () => {
+    confirmDialog("Delete session", "This session will be removed from your playtime totals.", "Delete", async () => {
       await api("DELETE", "/api/sessions/" + b.dataset.del);
       await load();
-    });
+    }, seg ? [fmtDateTime(seg.start), fmtDur(seg.seconds)] : []);
   }));
 }

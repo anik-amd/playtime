@@ -121,16 +121,18 @@ function closeDialog() {
   }
 }
 
-function openDialog(title, bodyHtml, onSubmit) {
+function openDialog(title, bodyHtml, onSubmit, opts) {
   closeDialog();
+  const o = opts || {};
   const bd = document.createElement("div");
   bd.className = "dialog-backdrop";
-  bd.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+  bd.innerHTML = `<div class="dialog${o.tone === "danger" ? " dialog-danger" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="dialog-head">
+      <span class="dialog-icon" aria-hidden="true">${icon(o.icon || "info")}</span>
       <h2>${esc(title)}</h2>
       <button type="button" class="btn btn-ghost btn-icon" id="dlg-x" aria-label="Close">${icon("close")}</button>
     </div>
-    <form id="dlg-form">${bodyHtml}</form>
+    <form id="dlg-form"><div class="dialog-body">${bodyHtml}</div></form>
   </div>`;
   document.body.appendChild(bd);
   bd.addEventListener("mousedown", e => { if (e.target === bd) closeDialog(); });
@@ -147,7 +149,8 @@ function openDialog(title, bodyHtml, onSubmit) {
       alert(err.message || "Failed");
     }
   });
-  const first = form.querySelector("input,textarea,select");
+  const fields = [...form.querySelectorAll("input,textarea,select")];
+  const first = fields.find(el => el.offsetParent !== null);
   if (first) first.focus();
 }
 

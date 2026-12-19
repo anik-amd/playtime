@@ -174,10 +174,10 @@ function renderDetail(view, id) {
       </div>`).join("");
     sEl.querySelectorAll("[data-del-session]").forEach(b => b.addEventListener("click", () => {
       const seg = segs.find(x => x.id === b.dataset.delSession);
-      confirmDialog("Delete session", seg ? `${fmtDateTime(seg.start)} · ${fmtDur(seg.seconds)}` : "This session will be removed.", "Delete", async () => {
+      confirmDialog("Delete session", "This session will be removed from your playtime totals.", "Delete", async () => {
         await api("DELETE", "/api/sessions/" + b.dataset.delSession);
         await load();
-      });
+      }, seg ? [fmtDateTime(seg.start), fmtDur(seg.seconds)] : []);
     }));
     return;
   }

@@ -156,12 +156,31 @@
   background: var(--cds-layer-01);
   border: 1px solid var(--cds-border-subtle);
   border-radius: 14px;
-  padding: 22px 24px 24px;
+  padding: 0;
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.35), 0 2px 8px rgb(0 0 0 / 0.2);
+  overscroll-behavior: contain;
 }
-.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--cds-border-subtle); }
-.dialog-head h2 { font-size: 20px; letter-spacing: -0.02em; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--cds-border-subtle); }
+.dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 18px 14px 20px;
+  border-bottom: 1px solid var(--cds-border-subtle);
+  background: var(--cds-layer-01);
+}
+.dialog-head h2 { flex: 1; min-width: 0; font-size: 17px; letter-spacing: -0.015em; }
+.dialog-icon { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+.dialog-icon .icon { width: 18px; height: 18px; }
+.dialog-danger .dialog-icon { background: color-mix(in oklab, var(--cds-text-error) 14%, transparent); color: var(--cds-text-error); }
+.dialog-body { padding: 18px 20px 20px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--cds-border-subtle); }
+.dialog-text { color: var(--cds-text-secondary); font-size: 13.5px; line-height: 1.55; margin: 0 0 4px; max-width: 62ch; }
+.dialog-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.dialog-fact { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 6px; background: var(--cds-layer-02); border: 1px solid var(--cds-border-subtle); color: var(--cds-text-primary); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
 .input-row { display: flex; gap: 8px; }
 .input-row .input { flex: 1; min-width: 0; }
 .dialog .grid-2 { gap: 0 16px; }
