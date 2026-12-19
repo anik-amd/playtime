@@ -12,7 +12,13 @@ function openSessionDialog(gameId) {
   openDialog("Add session", `
     <div class="field"><label>Date</label><input class="input" name="date" type="date" required value="${localDateKey(new Date())}"></div>
     <div class="field"><label>Start time</label><input class="input" name="time" type="time" value="20:00"></div>
-    <div class="field"><label>Duration (minutes)</label><input class="input" name="minutes" type="number" min="1" required value="60"></div>
+    <div class="field">
+      <label>Duration</label>
+      <div class="duration-row">
+        <div class="duration-box"><span class="duration-label">hours</span><input class="input" name="hours" type="number" min="0" max="24" value="1"></div>
+        <div class="duration-box"><span class="duration-label">minutes</span><input class="input" name="minutes" type="number" min="0" max="59" value="0"></div>
+      </div>
+    </div>
     <div class="field"><label>Source</label><select class="select" name="source">
       <option value="manual">Manual session</option>
       <option value="backfill">Backfill</option>
@@ -24,7 +30,8 @@ function openSessionDialog(gameId) {
     const date = String(fd.get("date"));
     const time = String(fd.get("time") || "00:00");
     const start = new Date(date + "T" + time + ":00");
-    const minutes = Number(fd.get("minutes"));
+    const minutes = Number(fd.get("hours") || 0) * 60 + Number(fd.get("minutes") || 0);
+    if (minutes <= 0) throw new Error("Duration must be at least 1 minute");
     await api("POST", `/api/games/${gameId}/sessions`, {
       start: start.toISOString(),
       seconds: Math.round(minutes * 60),

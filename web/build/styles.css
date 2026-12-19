@@ -140,3 +140,9 @@ h2 { font-size: var(--fs-h2); font-weight: 600; }
 .setting-control .input-text { width: 320px; }
 .setting-unit { color: var(--cds-text-secondary); font-size: var(--fs-small); }
 .settings-actions { display: flex; justify-content: flex-end; padding-top: 14px; }
+.duration-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.duration-box { border: 1px solid var(--cds-border-subtle); border-radius: 10px; padding: 8px 10px 6px; background: var(--cds-layer-01); transition: border-color var(--t-fast) var(--ease); }
+.duration-box:focus-within { border-color: var(--accent); }
+.duration-label { display: block; font-size: 11px; color: var(--cds-text-secondary); margin-bottom: 2px; }
+.duration-box .input { height: 30px; padding: 0 2px; border: none; background: transparent; font-size: 16px; font-variant-numeric: tabular-nums; }
+.duration-box .input:focus { outline: none; box-shadow: none; }
