@@ -97,3 +97,7 @@
   .history-row { grid-template-columns: 92px 14px minmax(0, 1fr); }
   .journal-row { grid-template-columns: 92px 14px minmax(0, 1fr) auto; }
 }
+@media (max-width: 640px) {
+  .tl-day { grid-template-columns: 84px 14px minmax(0, 1fr); gap: 8px; }
+  .tl-time { width: 64px; }
+}

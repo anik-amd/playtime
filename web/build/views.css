@@ -54,9 +54,9 @@
 .row-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sep { color: var(--cds-text-placeholder); }
 
-.game-thumb { display: inline-grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 7px; overflow: hidden; background: var(--cds-layer-02); color: var(--cds-text-secondary); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+.game-thumb { display: inline-grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 8px; overflow: hidden; background: var(--cds-layer-02); color: var(--cds-text-secondary); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
 .game-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.game-thumb-sm { width: 26px; height: 26px; border-radius: 6px; font-size: 10px; }
+.game-thumb-sm { width: 34px; height: 34px; border-radius: 7px; font-size: 10px; }
 .rank {
   display: inline-grid;
   place-items: center;

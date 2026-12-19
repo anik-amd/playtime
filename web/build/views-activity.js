@@ -9,9 +9,16 @@ function shortDay(key) {
 
 function historyEvents() {
   const events = [];
-  S.segments.forEach(s => events.push({ kind: "session", at: s.start, id: s.id, gameId: s.gameId, seconds: s.seconds }));
+  S.segments.forEach(s => events.push({ kind: "session", at: s.start, id: s.id, gameId: s.gameId, seconds: s.seconds, source: s.source }));
   S.journals.forEach(j => events.push({ kind: "journal", at: j.datePlayed, id: j.id, gameId: j.gameId, body: j.body || "" }));
   return events.sort((a, b) => new Date(b.at) - new Date(a.at));
+}
+
+function notePreview(body) {
+  const tmp = document.createElement("div");
+  tmp.innerHTML = MD.render(body || "");
+  const text = (tmp.textContent || "").replace(/\s+/g, " ").trim();
+  return text.length > 160 ? text.slice(0, 160).replace(/\s+\S*$/, "") + "…" : text;
 }
 
 function historyDays(events) {
@@ -26,19 +33,25 @@ function historyDays(events) {
 }
 
 function timelineItemHtml(e) {
+  const time = `<span class="tl-time">${esc(fmtTime(e.at))}${e.kind === "session" ? `<span class="tl-time-dur">${fmtDur(e.seconds)}</span>` : ""}</span>`;
   if (e.kind === "session") {
     return `<div class="tl-item">
-      <span class="tl-time">${esc(fmtTime(e.at))}</span>
+      ${time}
       ${gameThumb(e.gameId, "game-thumb-sm")}
-      <span class="tl-text">${esc(gameName(e.gameId))}</span>
-      <span class="tl-dur">${fmtDur(e.seconds)}</span>
+      <span class="tl-main">
+        <span class="tl-name">${esc(gameName(e.gameId))}</span>
+        <span class="tl-meta">${sourceLabel(e.source)}</span>
+      </span>
       <button class="btn btn-ghost btn-icon btn-sm" data-edit-session="${esc(e.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>
     </div>`;
   }
   return `<div class="tl-item">
-    <span class="tl-time">${esc(fmtTime(e.at))}</span>
+    ${time}
     ${gameThumb(e.gameId, "game-thumb-sm")}
-    <div class="tl-text tl-note"><span class="tl-game">${esc(gameName(e.gameId))}</span><div class="md-body">${MD.render(e.body)}</div></div>
+    <span class="tl-main">
+      <span class="tl-name">${esc(gameName(e.gameId))}</span>
+      <span class="tl-preview">${esc(notePreview(e.body))}</span>
+    </span>
     <button class="btn btn-ghost btn-icon btn-sm" data-edit-journal="${esc(e.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>
   </div>`;
 }
@@ -48,10 +61,10 @@ function renderTimelineList(container, events) {
   if (!days.length) { container.innerHTML = emptyHtml("sessions", "No activity yet"); return; }
   container.innerHTML = `<div class="tl">${days.map((d, i) => `
     <div class="tl-day">
+      <div class="tl-date-col">${esc(shortDay(d.date))}</div>
       <div class="tl-rail"><span class="history-dot${i === 0 ? " now" : ""}"></span>${i < days.length - 1 ? `<span class="history-line"></span>` : ""}</div>
       <div class="tl-day-body">
         <div class="tl-day-head">
-          <span class="tl-date">${esc(shortDay(d.date))}</span>
           <span class="history-total">Played ${fmtDur(d.seconds)}</span>
           <span class="history-span">${d.sessions} ${d.sessions === 1 ? "session" : "sessions"}${d.notes ? " · " + d.notes + (d.notes === 1 ? " note" : " notes") : ""}</span>
         </div>
