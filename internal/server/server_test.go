@@ -44,6 +44,7 @@ func newEnv(t *testing.T) *testEnv {
 			return nil
 		},
 		PickExe: func() (string, error) { return `C:\Games\Test\test.exe`, nil },
+		PickDir: func() (string, error) { return `C:\Games`, nil },
 		Quit:    func() { env.quit <- struct{}{} },
 	}).Handler()
 	return env

@@ -4,46 +4,67 @@ function renderSettings(view) {
   const activeAccent = s.accent || "orange";
   view.innerHTML = `
     ${pageHead("settings", "Settings", "Local configuration")}
-    <div class="panel">
-      <div class="panel-head">${panelTitle("sun", "Appearance")}<span class="sub">Accent color</span></div>
-      <div class="accent-row" id="accent-row">
-        ${accents.map(([value, label]) => `<button type="button" class="accent-swatch ${activeAccent === value ? "on" : ""}" data-accent="${value}" style="--swatch: var(--accent-${value})" aria-label="${label}" title="${label}" aria-pressed="${activeAccent === value}"></button>`).join("")}
+    <div class="settings-page">
+      <div class="panel settings-panel">
+        <div class="panel-head">${panelTitle("activity", "Tracking")}</div>
+        <div class="setting-row">
+          <label class="setting-label" for="s-grace">Alt-tab grace<span>Seconds a game can lose focus before the session ends</span></label>
+          <div class="setting-control"><input class="input" id="s-grace" type="number" min="0" value="${s.graceSeconds || 60}"><span class="setting-unit">sec</span></div>
+        </div>
+        <div class="setting-row">
+          <label class="setting-label" for="s-idle">Idle threshold<span>Stop counting after this long without input</span></label>
+          <div class="setting-control"><input class="input" id="s-idle" type="number" min="10" value="${s.idleSeconds || 180}"><span class="setting-unit">sec</span></div>
+        </div>
+        <div class="setting-row">
+          <label class="setting-label" for="s-poll">Poll interval<span>How often the foreground window is checked</span></label>
+          <div class="setting-control"><input class="input" id="s-poll" type="number" min="500" value="${s.pollMilliseconds || 3000}"><span class="setting-unit">ms</span></div>
+        </div>
+        <div class="setting-row">
+          <label class="setting-label" for="s-autostart">Start with Windows</label>
+          <div class="setting-control"><select class="select" id="s-autostart">
+            <option value="true" ${s.autostart ? "selected" : ""}>On</option>
+            <option value="false" ${s.autostart ? "" : "selected"}>Off</option>
+          </select></div>
+        </div>
+        <div class="setting-row">
+          <label class="setting-label" for="s-data">Data folder<span>Where the event log and covers live</span></label>
+          <div class="setting-control">
+            <input class="input input-text" id="s-data" autocomplete="off" value="${esc(s.dataDir || "")}" placeholder="Documents\\playtime">
+            <button type="button" class="btn btn-ghost" id="s-data-browse">${icon("folder")}Browse</button>
+          </div>
+        </div>
+        <div class="settings-actions"><button class="btn" id="s-save-tracking">${icon("check")}Save</button></div>
       </div>
-    </div>
-    <div class="panel">
-      <div class="panel-head">${panelTitle("activity", "Tracking")}</div>
-      <div class="grid-2">
-        <div class="field"><label for="s-grace">Alt-tab grace (seconds)</label><input class="input" id="s-grace" type="number" min="0" value="${s.graceSeconds || 60}"></div>
-        <div class="field"><label for="s-idle">Idle threshold (seconds)</label><input class="input" id="s-idle" type="number" min="10" value="${s.idleSeconds || 180}"></div>
-        <div class="field"><label for="s-poll">Poll interval (ms)</label><input class="input" id="s-poll" type="number" min="500" value="${s.pollMilliseconds || 3000}"></div>
-        <div class="field"><label for="s-autostart">Start with Windows</label><select class="select" id="s-autostart">
-          <option value="true" ${s.autostart ? "selected" : ""}>On</option>
-          <option value="false" ${s.autostart ? "" : "selected"}>Off</option>
-        </select></div>
-        <div class="field field-wide"><label for="s-data">Data folder</label><input class="input" id="s-data" value="${esc(s.dataDir || "")}" placeholder="Documents\\playtime"></div>
+      <div class="panel settings-panel">
+        <div class="panel-head">${panelTitle("sun", "Appearance")}</div>
+        <div class="setting-row">
+          <span class="setting-label">Accent color<span>Used across the dashboard and charts</span></span>
+          <div class="accent-row" id="accent-row">
+            ${accents.map(([value, label]) => `<button type="button" class="accent-swatch ${activeAccent === value ? "on" : ""}" data-accent="${value}" style="--swatch: var(--accent-${value})" aria-label="${label}" title="${label}" aria-pressed="${activeAccent === value}"></button>`).join("")}
+          </div>
+        </div>
       </div>
-      <div class="panel-actions">
-        <button class="btn" id="s-save-tracking">${icon("check")}Save</button>
+      <div class="panel settings-panel" id="settings-metadata">
+        <div class="panel-head">${panelTitle("key", "Metadata")}<span class="tag ${s.tgdbConfigured ? "st-completed" : ""}">${icon(s.tgdbConfigured ? "check" : "info", "icon-sm")}${s.tgdbConfigured ? "TheGamesDB connected" : "Steam only"}</span></div>
+        <div class="setting-row">
+          <label class="setting-label" for="s-tgdb-key">TheGamesDB API key<span>Optional, for retro and emulated games</span></label>
+          <div class="setting-control">
+            <input class="input input-text" id="s-tgdb-key" type="password" autocomplete="new-password" placeholder="${s.tgdbConfigured ? "Configured" : ""}">
+            <button class="btn btn-ghost" id="s-save-meta">${icon("check")}Save</button>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="panel" id="settings-metadata">
-      <div class="panel-head">${panelTitle("key", "Metadata")}<span class="tag ${s.tgdbConfigured ? "st-completed" : ""}">${icon(s.tgdbConfigured ? "check" : "info", "icon-sm")}${s.tgdbConfigured ? "TheGamesDB connected" : "Steam only"}</span></div>
-      <div class="grid-2">
-        <div class="field field-wide"><label for="s-tgdb-key">TheGamesDB API key (optional)</label><input class="input" id="s-tgdb-key" name="tgdb-api-key" type="password" autocomplete="new-password" placeholder="${s.tgdbConfigured ? "Configured" : ""}"></div>
+      <div class="panel settings-panel">
+        <div class="panel-head">${panelTitle("database", "Data")}</div>
+        <div class="setting-row">
+          <span class="setting-label">Backup<span>Games, sessions, and journal entries in one JSON file</span></span>
+          <div class="setting-control">
+            <button class="btn btn-ghost" id="s-export">${icon("download")}Export</button>
+            <button class="btn btn-ghost" id="s-import-btn">${icon("upload")}Import</button>
+            <input type="file" id="s-import-file" accept="application/json,.json" hidden>
+          </div>
+        </div>
       </div>
-      <div class="panel-actions">
-        <button class="btn" id="s-save-meta">${icon("check")}Save key</button>
-        <span class="sub">${icon("shield", "icon-sm")}Stored locally, never synced.</span>
-      </div>
-    </div>
-    <div class="panel">
-      <div class="panel-head">${panelTitle("database", "Data")}</div>
-      <div class="panel-actions">
-        <button class="btn btn-ghost" id="s-export">${icon("download")}Export JSON</button>
-        <button class="btn btn-ghost" id="s-import-btn">${icon("upload")}Import JSON</button>
-        <input type="file" id="s-import-file" accept="application/json,.json" hidden>
-      </div>
-      <div class="sub" style="margin-top:10px">Games, sessions, and journal entries in one JSON file.</div>
     </div>`;
 
   view.querySelectorAll(".accent-swatch").forEach(btn => btn.addEventListener("click", async () => {
@@ -52,12 +73,20 @@ function renderSettings(view) {
       S.settings = saved;
       withViewTransition(() => applyAccent(saved.accent));
       view.querySelectorAll(".accent-swatch").forEach(x => {
-        const on = x.dataset.accent === (saved.accent || "blue");
+        const on = x.dataset.accent === (saved.accent || "orange");
         x.classList.toggle("on", on);
         x.setAttribute("aria-pressed", on ? "true" : "false");
       });
     } catch (err) { alert(err.message); }
   }));
+
+  const dataBrowse = view.querySelector("#s-data-browse");
+  if (dataBrowse) dataBrowse.addEventListener("click", async () => {
+    try {
+      const picked = await api("POST", "/api/pick-folder", {});
+      if (picked && picked.path) view.querySelector("#s-data").value = picked.path;
+    } catch (err) { alert(err.message); }
+  });
 
   view.querySelector("#s-save-tracking").addEventListener("click", async () => {
     try {

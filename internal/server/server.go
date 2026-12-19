@@ -28,6 +28,7 @@ type Options struct {
 	Save      func(app.Config) error
 	Launch    func(gameID string) error
 	PickExe   func() (string, error)
+	PickDir   func() (string, error)
 	Metadata  func() *metadata.Client
 	Autostart func(bool) error
 	Quit      func()
@@ -59,6 +60,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/steam/apply", s.handleMetadataApply)
 	mux.HandleFunc("POST /api/steam/add", s.handleMetadataAdd)
 	mux.HandleFunc("POST /api/pick-exe", s.handlePickExe)
+	mux.HandleFunc("POST /api/pick-folder", s.handlePickFolder)
 	mux.HandleFunc("GET /api/export", s.handleExport)
 	mux.HandleFunc("POST /api/import", s.handleImport)
 	mux.HandleFunc("GET /api/settings", s.handleGetSettings)

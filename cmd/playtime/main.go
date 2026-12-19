@@ -167,6 +167,9 @@ func main() {
 		PickExe: func() (string, error) {
 			return platform.PickExecutable("Select game executable")
 		},
+		PickDir: func() (string, error) {
+			return platform.PickFolder("Select data folder")
+		},
 		Metadata: func() *metadata.Client {
 			return meta.get(getCfg().TGDBApiKey)
 		},

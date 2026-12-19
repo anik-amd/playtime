@@ -65,6 +65,11 @@ func TestMetadataSearchPickAndApply(t *testing.T) {
 	if picked["path"] != `C:\Games\Test\test.exe` || picked["cancelled"] != false {
 		t.Fatalf("picked = %v", picked)
 	}
+	var pickedDir map[string]any
+	env.decode(env.do("POST", "/api/pick-folder", nil), &pickedDir)
+	if pickedDir["path"] != `C:\Games` || pickedDir["cancelled"] != false {
+		t.Fatalf("picked dir = %v", pickedDir)
+	}
 	var game GameView
 	env.decode(env.do("POST", "/api/games", map[string]any{"name": "Hollow Knight"}), &game)
 	var applied struct {

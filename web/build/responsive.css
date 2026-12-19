@@ -85,3 +85,8 @@
   .dialog-actions .btn { width: 100%; }
   .cover-strip { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
 }
+@media (max-width: 640px) {
+  .setting-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .setting-control { flex-wrap: wrap; }
+  .setting-control .input, .setting-control .select, .setting-control .input-text { width: 100%; }
+}

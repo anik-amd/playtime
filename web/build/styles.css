@@ -129,3 +129,15 @@ h2 { font-size: var(--fs-h2); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+.settings-page { max-width: 860px; }
+.settings-panel { padding-bottom: 8px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--cds-border-subtle); }
+.setting-row:last-of-type { border-bottom: none; }
+.setting-label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; font-weight: 500; color: var(--cds-text-primary); }
+.setting-label span { font-size: var(--fs-small); font-weight: 400; color: var(--cds-text-secondary); }
+.setting-control { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.setting-control .input { width: 120px; }
+.setting-control .select { width: 150px; }
+.setting-control .input-text { width: 320px; }
+.setting-unit { color: var(--cds-text-secondary); font-size: var(--fs-small); }
+.settings-actions { display: flex; justify-content: flex-end; padding-top: 14px; }
