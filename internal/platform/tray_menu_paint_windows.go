@@ -41,7 +41,7 @@ var (
 	procSelectObject       = gdi32.NewProc("SelectObject")
 	procSetBkMode          = gdi32.NewProc("SetBkMode")
 	procSetTextColor       = gdi32.NewProc("SetTextColor")
-	procDrawTextW          = gdi32.NewProc("DrawTextW")
+	procDrawTextW          = user32.NewProc("DrawTextW")
 	procDeleteObject       = gdi32.NewProc("DeleteObject")
 	procFillRect           = user32.NewProc("FillRect")
 	procBeginPaint         = user32.NewProc("BeginPaint")

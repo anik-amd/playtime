@@ -23,10 +23,12 @@ const (
 	wmKeyDown       = 0x0100
 	wmMouseMove     = 0x0200
 	wmMouseActivate = 0x0021
+	wmMenuDone      = wmApp + 2
 
 	waInactive  = 0
 	maActivate  = 1
 	swShow      = 5
+	swHide      = 0
 	wsPopup     = 0x80000000
 	wsExTopmost = 0x00000008
 	wsExTool    = 0x00000080
@@ -112,6 +114,11 @@ func hideMenu() {
 	}
 }
 
+func closeMenu(hwnd uintptr, action int) {
+	procShowWindow.Call(hwnd, swHide)
+	procPostMessageW.Call(hwnd, wmMenuDone, uintptr(action), 0)
+}
+
 func runMenuAction(action int) {
 	t := menu.tray
 	if t == nil {
@@ -188,8 +195,12 @@ func menuWindowProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		return maActivate
 	case wmActivate:
 		if uint32(wparam)&0xFFFF == waInactive {
-			hideMenu()
+			closeMenu(hwnd, 0)
 		}
+		return 0
+	case wmMenuDone:
+		hideMenu()
+		runMenuAction(int(wparam))
 		return 0
 	case wmMouseMove:
 		y := int32(int16(uint16(lparam >> 16)))
@@ -204,12 +215,11 @@ func menuWindowProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		if i := menuItemAt(y); i >= 0 {
 			action = menu.items[i].action
 		}
-		hideMenu()
-		runMenuAction(action)
+		closeMenu(hwnd, action)
 		return 0
 	case wmKeyDown:
 		if wparam == vkEscape {
-			hideMenu()
+			closeMenu(hwnd, 0)
 		}
 		return 0
 	case wmPaint:
