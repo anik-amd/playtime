@@ -4,6 +4,7 @@ package platform
 
 import (
 	"errors"
+	"fmt"
 	"runtime"
 	"unsafe"
 
@@ -11,14 +12,15 @@ import (
 )
 
 var (
-	comdlg32                = windows.NewLazySystemDLL("comdlg32.dll")
-	ole32                   = windows.NewLazySystemDLL("ole32.dll")
-	procGetOpenFileNameW    = comdlg32.NewProc("GetOpenFileNameW")
-	procSHBrowseForFolder   = shell32.NewProc("SHBrowseForFolderW")
-	procSHGetPathFromIDList = shell32.NewProc("SHGetPathFromIDListW")
-	procCoTaskMemFree       = ole32.NewProc("CoTaskMemFree")
-	procCoInitializeEx      = ole32.NewProc("CoInitializeEx")
-	procCoUninitialize      = ole32.NewProc("CoUninitialize")
+	comdlg32                 = windows.NewLazySystemDLL("comdlg32.dll")
+	ole32                    = windows.NewLazySystemDLL("ole32.dll")
+	procGetOpenFileNameW     = comdlg32.NewProc("GetOpenFileNameW")
+	procCommDlgExtendedError = comdlg32.NewProc("CommDlgExtendedError")
+	procSHBrowseForFolder    = shell32.NewProc("SHBrowseForFolderW")
+	procSHGetPathFromIDList  = shell32.NewProc("SHGetPathFromIDListW")
+	procCoTaskMemFree        = ole32.NewProc("CoTaskMemFree")
+	procCoInitializeEx       = ole32.NewProc("CoInitializeEx")
+	procCoUninitialize       = ole32.NewProc("CoUninitialize")
 )
 
 const (
@@ -73,6 +75,18 @@ func ownerWindow() uintptr {
 	return hwnd
 }
 
+func utf16Filter(parts ...string) []uint16 {
+	var out []uint16
+	for _, p := range parts {
+		u, err := windows.UTF16FromString(p)
+		if err != nil {
+			continue
+		}
+		out = append(out, u...)
+	}
+	return append(out, 0)
+}
+
 func withCOM(fn func() (string, error)) (string, error) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -84,10 +98,7 @@ func withCOM(fn func() (string, error)) (string, error) {
 }
 
 func PickExecutable(title string) (string, error) {
-	filter, err := windows.UTF16PtrFromString("Programs (*.exe)\x00*.exe\x00All files (*.*)\x00*.*\x00")
-	if err != nil {
-		return "", err
-	}
+	filter := utf16Filter("Programs (*.exe)", "*.exe", "All files (*.*)", "*.*")
 	titlePtr, err := windows.UTF16PtrFromString(title)
 	if err != nil {
 		return "", err
@@ -96,7 +107,7 @@ func PickExecutable(title string) (string, error) {
 	ofn := openFileNameW{
 		StructSize:  uint32(unsafe.Sizeof(openFileNameW{})),
 		HwndOwner:   ownerWindow(),
-		Filter:      filter,
+		Filter:      &filter[0],
 		FilterIndex: 1,
 		File:        &buf[0],
 		MaxFile:     uint32(len(buf)),
@@ -105,7 +116,8 @@ func PickExecutable(title string) (string, error) {
 	}
 	r, _, _ := procGetOpenFileNameW.Call(uintptr(unsafe.Pointer(&ofn)))
 	if r == 0 {
-		return "", errors.New("file selection cancelled")
+		code, _, _ := procCommDlgExtendedError.Call()
+		return "", fmt.Errorf("file dialog failed (code %d)", code)
 	}
 	return windows.UTF16ToString(buf), nil
 }

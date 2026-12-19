@@ -6,6 +6,15 @@ function renderSettings(view) {
     ${pageHead("settings", "Settings", "Local configuration")}
     <div class="settings-page">
       <div class="panel settings-panel">
+        <div class="panel-head">${panelTitle("sun", "Appearance")}</div>
+        <div class="setting-row">
+          <span class="setting-label">Accent color<span>Used across the dashboard and charts</span></span>
+          <div class="accent-row" id="accent-row">
+            ${accents.map(([value, label]) => `<button type="button" class="accent-swatch ${activeAccent === value ? "on" : ""}" data-accent="${value}" style="--swatch: var(--accent-${value})" aria-label="${label}" title="${label}" aria-pressed="${activeAccent === value}"></button>`).join("")}
+          </div>
+        </div>
+      </div>
+      <div class="panel settings-panel">
         <div class="panel-head">${panelTitle("activity", "Tracking")}</div>
         <div class="setting-row">
           <label class="setting-label" for="s-grace">Alt-tab grace<span>Seconds a game can lose focus before the session ends</span></label>
@@ -34,15 +43,6 @@ function renderSettings(view) {
           </div>
         </div>
         <div class="settings-actions"><button class="btn" id="s-save-tracking">${icon("check")}Save</button></div>
-      </div>
-      <div class="panel settings-panel">
-        <div class="panel-head">${panelTitle("sun", "Appearance")}</div>
-        <div class="setting-row">
-          <span class="setting-label">Accent color<span>Used across the dashboard and charts</span></span>
-          <div class="accent-row" id="accent-row">
-            ${accents.map(([value, label]) => `<button type="button" class="accent-swatch ${activeAccent === value ? "on" : ""}" data-accent="${value}" style="--swatch: var(--accent-${value})" aria-label="${label}" title="${label}" aria-pressed="${activeAccent === value}"></button>`).join("")}
-          </div>
-        </div>
       </div>
       <div class="panel settings-panel" id="settings-metadata">
         <div class="panel-head">${panelTitle("key", "Metadata")}<span class="tag ${s.tgdbConfigured ? "st-completed" : ""}">${icon(s.tgdbConfigured ? "check" : "info", "icon-sm")}${s.tgdbConfigured ? "TheGamesDB connected" : "Steam only"}</span></div>

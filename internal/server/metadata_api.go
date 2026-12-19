@@ -148,7 +148,7 @@ func (s *Server) handlePickExe(w http.ResponseWriter, r *http.Request) {
 	}
 	path, err := s.opts.PickExe()
 	if err != nil {
-		writeJSON(w, map[string]any{"path": "", "cancelled": true})
+		writeJSON(w, map[string]any{"path": "", "cancelled": true, "error": err.Error()})
 		return
 	}
 	writeJSON(w, map[string]any{"path": path, "cancelled": false})
@@ -161,7 +161,7 @@ func (s *Server) handlePickFolder(w http.ResponseWriter, r *http.Request) {
 	}
 	path, err := s.opts.PickDir()
 	if err != nil {
-		writeJSON(w, map[string]any{"path": "", "cancelled": true})
+		writeJSON(w, map[string]any{"path": "", "cancelled": true, "error": err.Error()})
 		return
 	}
 	writeJSON(w, map[string]any{"path": path, "cancelled": false})
