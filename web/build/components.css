@@ -1,3 +1,26 @@
+.lib-tabs { display: flex; gap: 2px; margin-bottom: 16px; border-bottom: 1px solid var(--cds-border-subtle); overflow-x: auto; }
+.lib-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--cds-text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.lib-tab:hover { color: var(--cds-text-primary); background: var(--cds-layer-hover); }
+.lib-tab:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
+.lib-tab.on { color: var(--cds-text-primary); border-bottom-color: var(--accent); font-weight: 600; }
+.lib-tab-count { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 6px; border-radius: 9px; background: var(--cds-layer-02); color: var(--cds-text-secondary); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.lib-tab.on .lib-tab-count { background: var(--accent-soft); color: var(--accent); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; align-items: center; }
 .search-box { position: relative; }
 .search-box .icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--cds-text-secondary); pointer-events: none; }
@@ -52,6 +75,7 @@
 .tag.st-completed { color: var(--ok); background: color-mix(in oklab, var(--ok) 12%, transparent); }
 .tag.st-paused { color: var(--status-paused); background: color-mix(in oklab, var(--status-paused) 12%, transparent); }
 .tag.st-abandoned { color: var(--cds-text-secondary); background: var(--cds-layer-02); }
+.tag.st-wishlist { color: var(--accent); background: color-mix(in oklab, var(--accent) 12%, transparent); }
 
 .stars { display: inline-flex; gap: 1px; }
 .star { display: inline-grid; place-items: center; padding: 2px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; color: var(--cds-text-placeholder); line-height: 1; transition: color var(--t-fast) var(--ease); }
@@ -96,7 +120,6 @@
 .detail-info { flex: 1; min-width: 0; }
 .detail-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .detail-title h1 { margin: 0; }
-.detail-summary { color: var(--cds-text-secondary); font-size: 13px; margin: 10px 0 6px; max-width: 70ch; line-height: 1.5; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .meta-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .meta-chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 6px; background: var(--cds-layer-02); color: var(--cds-text-secondary); font-size: var(--fs-small); }
@@ -105,7 +128,7 @@
 .editor-block { display: flex; flex-direction: column; gap: 6px; }
 .editor-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cds-text-secondary); font-weight: 600; }
 
-.chart { width: 100%; height: 220px; display: block; }
+.chart { width: 100%; height: auto; display: block; }
 .chart .bar { animation: bar-in var(--t-slow-01, 400ms) var(--ease) both; transform-box: fill-box; transform-origin: 50% 100%; transition: opacity var(--t-fast) var(--ease); }
 .chart .bar:hover, .chart .bar:focus-visible { opacity: 0.82; }
 .chart .bar:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
@@ -193,10 +216,10 @@
 .cal-grid .cal-cell[data-tip]:hover { opacity: 0.78; }
 .cal-legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 10px; }
 
-.igdb-row { cursor: pointer; padding: 6px 6px; border-radius: 6px; border-bottom: none; }
-.igdb-row:hover { background: var(--cds-layer-hover); }
-.igdb-row.selected { background: var(--cds-layer-selected); }
-.igdb-row:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
+.meta-row { cursor: pointer; padding: 6px 6px; border-radius: 6px; border-bottom: none; }
+.meta-row:hover { background: var(--cds-layer-hover); }
+.meta-row.selected { background: var(--cds-layer-selected); }
+.meta-row:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
 .chart-data .chart-table-wrap { margin-top: 4px; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,51 +2,55 @@ package metadata
 
 import (
 	"context"
+	"crypto/sha1"
+	"encoding/hex"
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 )
 
-func validImageID(id string) bool {
-	if id == "" || len(id) > 64 {
+var coverHosts = []string{"steamstatic.com", "thegamesdb.net"}
+
+func validCoverURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Host == "" {
 		return false
 	}
-	for _, r := range id {
-		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' {
-			continue
+	host := strings.ToLower(u.Hostname())
+	for _, allowed := range coverHosts {
+		if host == allowed || strings.HasSuffix(host, "."+allowed) {
+			return true
 		}
-		return false
 	}
-	return true
+	return false
 }
 
-func (c *Client) CoverURL(imageID string) string {
-	if !validImageID(imageID) {
-		return ""
-	}
-	return c.imageURL + imageID + ".jpg"
+func coverFileName(coverURL string) string {
+	sum := sha1.Sum([]byte(coverURL))
+	return "cover-" + hex.EncodeToString(sum[:])[:12] + ".jpg"
 }
 
-func (c *Client) DownloadCover(ctx context.Context, imageID, dir string) (string, error) {
-	if !validImageID(imageID) {
-		return "", errors.New("invalid cover image id")
+func (c *Client) DownloadCover(ctx context.Context, coverURL, dir string) (string, error) {
+	if !validCoverURL(coverURL) {
+		return "", errors.New("invalid cover url")
 	}
+	return c.downloadCover(ctx, coverURL, dir)
+}
+
+func (c *Client) downloadCover(ctx context.Context, coverURL, dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	name := "igdb-" + strings.ToLower(imageID) + ".jpg"
+	name := coverFileName(coverURL)
 	target := filepath.Join(dir, name)
 	if info, err := os.Stat(target); err == nil && info.Size() > 0 {
 		return name, nil
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.CoverURL(imageID), nil)
-	if err != nil {
-		return "", err
-	}
-	resp, err := c.http.Do(req)
+	resp, err := c.get(ctx, coverURL)
 	if err != nil {
 		return "", err
 	}

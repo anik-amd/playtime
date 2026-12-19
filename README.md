@@ -5,13 +5,14 @@ Lightweight game playtime tracker and library for Windows. Tracks what you play 
 ## Features
 
 - Foreground session tracking with idle and alt-tab grace rules
-- Library with ratings, statuses, start/end dates, install state, covers, and filters
+- Library tabs for Playing, Played (completed, paused, abandoned), and Wishlist, with ratings, dates, install state, covers, filters, and sort
+- Top-bar game search backed by the keyless Steam Store API, with an optional TheGamesDB tier for retro and emulated titles, to preview details or add a game directly as Wishlist, Playing, Completed, Paused, or Abandoned
 - Per-game journal rendered from a small built-in markdown dialect
 - Now-playing indicator in the dashboard header, Overview, and tray tooltip
 - Insights: playtime calendar, hour by weekday matrix, game share, session length, records
-- Three themes: System, Light, Dark
+- Three themes (System, Light, Dark) cycled from a single sidebar footer button, with a collapsible sidebar
 - Event-log storage in `<Documents>\playtime\`, local-only config in `%LOCALAPPDATA%\playtime`
-- Optional metadata and cover art from IGDB using your own API keys
+- Metadata and cover art from Steam with no key, plus optional TheGamesDB for games not on Steam
 
 ## Install
 
@@ -49,15 +50,14 @@ The binary needs nothing else to run. Data lives in `<Documents>\playtime\` (syn
 
 ## Add a game
 
-1. Open the dashboard → **Add game**.
-2. Browse to the game's `.exe` (or leave it empty to track manual sessions only).
-3. Name it, pick a status and rating, and optionally set start and end dates.
-4. To pull details, add your own IGDB Client ID and Secret in **Settings** first, then use **Search** in the Metadata section of the dialog, choose a result, and save.
-5. Save. Tracking starts the next time you open it.
+1. Open the dashboard → **Add game**, or press **Ctrl K** / click **Search games** in the top bar.
+2. Search for a game, open a result to preview its details, then add it as Wishlist, Playing, Completed, Paused, or Abandoned. The **Wishlist** button on a result adds it directly. Steam covers most modern games; retro and emulated titles appear when a TheGamesDB key is set.
+3. For a manual entry, use **Add game**, browse to the game's `.exe` (or leave it empty for manual sessions only), and pick a status, rating, and optional start and end dates.
+4. Save. Tracking starts the next time you open it.
 
 ## Metadata
 
-IGDB covers and metadata are optional. You must bring your own IGDB API keys (Settings → Metadata); there is no built-in key, and keys are stored locally and never synced. The tracker itself makes no network calls; only an explicit metadata search or cover download does. Game data from IGDB.com.
+Steam metadata and cover art work out of the box with no account or key. For retro, emulated, or delisted games that are not on Steam, add an optional TheGamesDB API key (Settings → Metadata); it is free at thegamesdb.net with a plain email signup, no phone. The key is stored locally in `%LOCALAPPDATA%\playtime\config.json` and never synced. Paste keys only into the app's Settings → Metadata field (or add them to that local config file), never into chat, source files, or commits. The tracker itself makes no network calls; only an explicit metadata search or cover download does. Game data from Steam and TheGamesDB.
 
 ## License
 

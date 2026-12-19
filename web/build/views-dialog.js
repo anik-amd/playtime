@@ -1,9 +1,9 @@
 function openGameDialog(existing) {
   const g = existing || {};
-  const statuses = ["", "playing", "completed", "paused", "abandoned"];
-  const igdb = !!S.settings.igdbConfigured;
+  const statuses = ["", "playing", "completed", "paused", "abandoned", "wishlist"];
   const dateVal = iso => iso ? new Date(iso).toISOString().slice(0, 10) : "";
   const installed = existing ? !!g.installed : true;
+  const currentStatus = existing ? (g.status || "") : "playing";
   let pendingResult = null;
 
   openDialog(existing ? "Edit game" : "Add game", `
@@ -18,7 +18,7 @@ function openGameDialog(existing) {
     <div class="field"><label for="dlg-args">Launch arguments (optional)</label><input class="input" name="exeArgs" id="dlg-args" value="${esc(g.exeArgs || "")}"></div>
     <div class="grid-2">
       <div class="field"><label for="dlg-status">Status</label><select class="select" name="status" id="dlg-status">
-        ${statuses.map(s => `<option value="${s}" ${(g.status || "") === s ? "selected" : ""}>${s ? statusLabel(s) : "None"}</option>`).join("")}
+        ${statuses.map(s => `<option value="${s}" ${currentStatus === s ? "selected" : ""}>${s ? statusLabel(s) : "None"}</option>`).join("")}
       </select></div>
       <div class="field"><label for="dlg-rating">Rating</label><select class="select" name="rating" id="dlg-rating">
         ${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${(g.rating || 0) === n ? "selected" : ""}>${n === 0 ? "Unrated" : n + " star" + (n > 1 ? "s" : "")}</option>`).join("")}
@@ -30,16 +30,14 @@ function openGameDialog(existing) {
       <option value="true" ${installed ? "selected" : ""}>Yes</option>
       <option value="false" ${installed ? "" : "selected"}>No</option>
     </select></div>
-    <div class="field"><label for="igdb-q">Metadata</label>
-      ${igdb
-        ? `<div class="input-row">
-             <input class="input" id="igdb-q" placeholder="Search IGDB" value="${esc(g.name || "")}">
-             <button type="button" class="btn btn-ghost" id="igdb-search-btn">${icon("search")}Search</button>
-           </div>
-           <div id="igdb-results"></div>
-           <div class="sub" id="igdb-selected"></div>
-           <div class="sub" style="margin-top:6px">Game data from <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB.com</a></div>`
-        : `<div class="sub">Add IGDB keys in Settings to search metadata.</div>`}
+    <div class="field"><label for="meta-q">Metadata</label>
+      <div class="input-row">
+        <input class="input" id="meta-q" placeholder="Search Steam" value="${esc(g.name || "")}">
+        <button type="button" class="btn btn-ghost" id="meta-search-btn">${icon("search")}Search</button>
+      </div>
+      <div id="meta-results"></div>
+      <div class="sub" id="meta-selected"></div>
+      <div class="sub" style="margin-top:6px">Game data from <a href="https://store.steampowered.com" target="_blank" rel="noopener noreferrer">Steam</a> and <a href="https://thegamesdb.net" target="_blank" rel="noopener noreferrer">TheGamesDB</a></div>
     </div>
     <div class="dialog-actions">
       <button type="button" class="btn btn-ghost" id="dlg-cancel">${icon("close")}Cancel</button>
@@ -65,7 +63,7 @@ function openGameDialog(existing) {
       saved = await api("POST", "/api/games", fields);
     }
     if (pendingResult && saved) {
-      await api("POST", "/api/igdb/apply", { gameId: saved.id, result: pendingResult });
+      await api("POST", "/api/steam/apply", { gameId: saved.id, result: pendingResult });
     }
     await load();
   });
@@ -90,38 +88,33 @@ function openGameDialog(existing) {
     } catch (e) { alert(e.message); }
   });
 
-  if (!igdb) return;
-  const searchBtn = form.querySelector("#igdb-search-btn");
-  const qInput = form.querySelector("#igdb-q");
-  const resultBox = form.querySelector("#igdb-results");
-  const selectedBox = form.querySelector("#igdb-selected");
+  const searchBtn = form.querySelector("#meta-search-btn");
+  const qInput = form.querySelector("#meta-q");
+  const resultBox = form.querySelector("#meta-results");
+  const selectedBox = form.querySelector("#meta-selected");
 
   async function runSearch() {
     const q = qInput.value.trim();
     if (!q) return;
     resultBox.innerHTML = emptyHtml("search", "Searching…");
     try {
-      const res = await api("GET", "/api/igdb/search?q=" + encodeURIComponent(q));
-      if (!res.configured) {
-        resultBox.innerHTML = `<div class="sub">Add IGDB keys in Settings to search metadata.</div>`;
-        return;
-      }
+      const res = await api("GET", "/api/steam/search?q=" + encodeURIComponent(q));
       const list = res.results || [];
       if (!list.length) { resultBox.innerHTML = emptyHtml("search", "No results"); return; }
       resultBox.innerHTML = list.map((r, i) => `
-        <div class="row igdb-row" data-igdb="${i}" tabindex="0" role="button">
+        <div class="row meta-row" data-meta="${i}" tabindex="0" role="button">
           <div class="row-main">
             <span class="row-name">${esc(r.name)}</span>
-            <span class="row-sub">${esc([r.released ? r.released.slice(0, 4) : "", r.developer || "", (r.platforms || []).slice(0, 2).join(", ")].filter(Boolean).join(" · "))}</span>
+            <span class="row-sub">${esc([r.released ? r.released.slice(0, 4) : "", r.developer || "", (r.platforms || []).slice(0, 2).join(", "), r.source === "tgdb" ? "TheGamesDB" : "Steam"].filter(Boolean).join(" · "))}</span>
           </div>
           <span class="btn btn-ghost btn-sm">${icon("check", "icon-sm")}Use</span>
         </div>`).join("");
-      resultBox.querySelectorAll("[data-igdb]").forEach(row => row.addEventListener("click", () => {
-        pendingResult = list[Number(row.dataset.igdb)];
+      resultBox.querySelectorAll("[data-meta]").forEach(row => row.addEventListener("click", () => {
+        pendingResult = list[Number(row.dataset.meta)];
         const nameInput = form.querySelector("input[name=name]");
         if (nameInput && !nameInput.value.trim()) nameInput.value = pendingResult.name;
         selectedBox.textContent = "Selected: " + pendingResult.name + (pendingResult.released ? " (" + pendingResult.released.slice(0, 4) + ")" : "");
-        resultBox.querySelectorAll("[data-igdb]").forEach(x => x.classList.remove("selected"));
+        resultBox.querySelectorAll("[data-meta]").forEach(x => x.classList.remove("selected"));
         row.classList.add("selected");
       }));
     } catch (err) {

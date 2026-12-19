@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -113,24 +115,41 @@ func main() {
 		}
 	}
 
+	stop := make(chan struct{})
+	trackDone := make(chan struct{})
+	go trackLoop(st, getCfg, setNow, stop, trackDone)
+
 	var tray *platform.Tray
-	var trayErr error
-	tray, trayErr = platform.NewTray("playtime", func() bool { return getCfg().Paused }, func() {
+	var httpSrv *http.Server
+	var quitOnce sync.Once
+	quitDone := make(chan struct{})
+	quit := func() {
+		quitOnce.Do(func() {
+			close(stop)
+			<-trackDone
+			if tray != nil {
+				tray.Close()
+			}
+			if httpSrv != nil {
+				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+				_ = httpSrv.Shutdown(ctx)
+				cancel()
+			}
+			close(quitDone)
+		})
+	}
+
+	tray, trayErr := platform.NewTray("playtime", func() bool { return getCfg().Paused }, func() {
 		_ = platform.OpenURL(dashboardURL)
-	}, togglePause, func() {
-		if tray != nil {
-			tray.Close()
-		}
-		os.Exit(0)
-	})
+	}, togglePause, quit)
 	if trayErr != nil {
 		log.Println("tray:", trayErr)
 	}
 	if tray != nil {
-		go tooltipLoop(tray, st, getNow, getCfg, time.Second)
+		go tooltipLoop(tray, st, getNow, getCfg, time.Second, stop)
 	}
 
-	go trackLoop(st, getCfg, setNow)
+	meta := &metadataCache{create: metadata.New}
 
 	opts := server.Options{
 		Store:     st,
@@ -149,8 +168,7 @@ func main() {
 			return platform.PickExecutable("Select game executable")
 		},
 		Metadata: func() *metadata.Client {
-			c := getCfg()
-			return metadata.New(c.IGDBClientID, c.IGDBClientSecret)
+			return meta.get(getCfg().TGDBApiKey)
 		},
 		Autostart: func(enabled bool) error {
 			exe, err := os.Executable()
@@ -159,17 +177,24 @@ func main() {
 			}
 			return platform.SetAutostart(enabled, exe)
 		},
+		Quit: quit,
 	}
 	srv := server.New(opts)
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		log.Fatal(err)
 	}
+	httpSrv = &http.Server{Handler: srv.Handler()}
 	fmt.Println(app.Name, app.Version)
 	fmt.Println("data:", root)
 	fmt.Println("open:", dashboardURL)
 	if !*noOpenFlag && !*autostartFlag {
 		go func() { _ = platform.OpenURL(dashboardURL) }()
 	}
-	log.Fatal(http.Serve(ln, srv.Handler()))
+	go func() {
+		if err := httpSrv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+	}()
+	<-quitDone
 }

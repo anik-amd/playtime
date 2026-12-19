@@ -6,7 +6,42 @@ import (
 
 	"playtime/internal/server"
 	"playtime/internal/store"
+	"playtime/internal/tracker"
 )
+
+func TestFlushSessionWritesSegmentAndStatus(t *testing.T) {
+	st, err := store.Open(t.TempDir(), "dev-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SaveGame(store.Game{ID: "g1", Name: "Hades", ExePath: `C:\Games\hades.exe`}); err != nil {
+		t.Fatal(err)
+	}
+	m, err := tracker.NewMatcher([]tracker.Rule{{GameID: "g1", ExePath: `C:\Games\hades.exe`}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	engine := tracker.NewEngine(tracker.Config{Grace: time.Minute}, m)
+	start := time.Date(2026, 12, 19, 20, 0, 0, 0, time.Local)
+	engine.Tick(tracker.Input{At: start, ExePath: `C:\Games\hades.exe`})
+	engine.Tick(tracker.Input{At: start.Add(90 * time.Second), ExePath: `C:\Games\hades.exe`})
+	cleared := false
+	flushSession(engine, st, func(n *server.NowPlaying) { cleared = n == nil })
+	if !cleared {
+		t.Fatal("now-playing not cleared")
+	}
+	segs := st.Segments()
+	if len(segs) != 1 || segs[0].Seconds != 90 || segs[0].GameID != "g1" {
+		t.Fatalf("segments = %+v", segs)
+	}
+	g, _ := st.Game("g1")
+	if g.Status != store.StatusPlaying || g.StartedAt == nil {
+		t.Fatalf("game = %+v", g)
+	}
+	if cur, ok := engine.Current(); ok {
+		t.Fatalf("session still open: %+v", cur)
+	}
+}
 
 func TestTooltipText(t *testing.T) {
 	at := time.Date(2026, 12, 19, 20, 0, 0, 0, time.Local)

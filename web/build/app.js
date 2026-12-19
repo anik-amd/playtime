@@ -73,6 +73,8 @@ async function api(method, path, body) {
 
 async function load() {
   S = await api("GET", "/api/state");
+  applyTheme(S.settings.theme);
+  syncThemeButton(S.settings.theme);
   render();
 }
 
@@ -94,6 +96,12 @@ function setActiveNav(name) {
     if (target === name || (name === "game" && target === "library")) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  const foot = document.getElementById("foot-settings");
+  if (foot) {
+    foot.classList.toggle("active", name === "settings");
+    if (name === "settings") foot.setAttribute("aria-current", "page");
+    else foot.removeAttribute("aria-current");
+  }
 }
 
 function closeDialog() {
@@ -176,8 +184,11 @@ function render() {
 
 window.addEventListener("hashchange", render);
 window.addEventListener("DOMContentLoaded", async () => {
+  initShell();
+  initSearch();
   await load();
   clock = setInterval(async () => {
+    if (appStopped) return;
     updateLiveClock();
     try {
       const prev = S.now ? S.now.gameId + "|" + S.now.startedAt : "";

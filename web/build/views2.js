@@ -25,8 +25,8 @@ function renderDetail(view, id) {
   if (g.startedAt) dateChips.push(metaChipHtml("calendar", "Started " + fmtDate(g.startedAt)));
   if (g.endedAt) dateChips.push(metaChipHtml("calendar", "Ended " + fmtDate(g.endedAt)));
 
-  const statusIcons = { playing: "play", completed: "check", paused: "pause", abandoned: "close" };
-  const statuses = ["playing", "completed", "paused", "abandoned"];
+  const statusIcons = { playing: "play", completed: "check", paused: "pause", abandoned: "close", wishlist: "bookmark" };
+  const statuses = ["playing", "completed", "paused", "abandoned", "wishlist"];
   const statusBtns = statuses.map(s => `<button type="button" class="status-btn ${g.status === s ? "on" : ""}" data-status="${s}" aria-pressed="${g.status === s}">${icon(statusIcons[s], "icon-sm")}${statusLabel(s)}</button>`).join("");
 
   const daily = daySeries(30).map(s => ({ date: s.date, label: s.date.slice(5), seconds: 0 }));
@@ -41,8 +41,7 @@ function renderDetail(view, id) {
       <div class="detail-info">
         <div class="detail-title"><h1>${esc(g.name)}</h1>${statusTag(g.status)}</div>
         ${metaChips.length ? `<div class="meta-chips">${metaChips.join("")}</div>` : ""}
-        ${meta.summary ? `<p class="detail-summary">${esc(meta.summary)}</p>` : ""}
-        ${meta.igdbId ? `<div class="sub">Game data from <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB.com</a></div>` : ""}
+        ${meta.source ? `<div class="sub">Game data from ${meta.source === "tgdb" ? `<a href="https://thegamesdb.net" target="_blank" rel="noopener noreferrer">TheGamesDB</a>` : `<a href="https://store.steampowered.com" target="_blank" rel="noopener noreferrer">Steam</a>`}</div>` : ""}
         <div class="editor">
           <div class="editor-block">
             <span class="editor-label">Rating</span>
@@ -92,7 +91,8 @@ function renderDetail(view, id) {
   }));
   view.querySelectorAll("[data-status]").forEach(b => b.addEventListener("click", async () => {
     const s = b.dataset.status;
-    const body = { ...g, status: g.status === s ? "" : s };
+    if (g.status === s) return;
+    const body = { ...g, status: s };
     if ((s === "completed" || s === "abandoned") && !g.endedAt) body.endedAt = new Date().toISOString();
     await api("POST", "/api/games", body);
     await load();

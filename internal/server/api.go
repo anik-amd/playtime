@@ -46,7 +46,7 @@ func (s *Server) handleSaveGame(w http.ResponseWriter, r *http.Request) {
 		if g.CreatedAt.IsZero() {
 			g.CreatedAt = existing.CreatedAt
 		}
-		if g.Metadata.IGDBID == 0 && g.Metadata.CoverFile == "" {
+		if g.Metadata.SourceID == 0 && g.Metadata.CoverFile == "" {
 			g.Metadata = existing.Metadata
 		}
 		if g.Status == "" {
@@ -192,11 +192,8 @@ func (s *Server) handleSaveSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	current := s.opts.Config()
-	if incoming.IGDBClientID == "" {
-		incoming.IGDBClientID = current.IGDBClientID
-	}
-	if incoming.IGDBClientSecret == "" {
-		incoming.IGDBClientSecret = current.IGDBClientSecret
+	if incoming.TGDBApiKey == "" {
+		incoming.TGDBApiKey = current.TGDBApiKey
 	}
 	if incoming.Port == 0 {
 		incoming.Port = current.Port
@@ -241,6 +238,6 @@ func publicSettings(c app.Config) map[string]any {
 		"autostart":        c.Autostart,
 		"paused":           c.Paused,
 		"dataDir":          c.DataDir,
-		"igdbConfigured":   c.IGDBClientID != "" && c.IGDBClientSecret != "",
+		"tgdbConfigured":   c.TGDBApiKey != "",
 	}
 }

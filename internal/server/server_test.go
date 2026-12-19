@@ -20,6 +20,7 @@ type testEnv struct {
 	cfg   app.Config
 	saves int
 	auto  []bool
+	quit  chan struct{}
 }
 
 func newEnv(t *testing.T) *testEnv {
@@ -28,7 +29,7 @@ func newEnv(t *testing.T) *testEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := &testEnv{t: t, st: st, cfg: app.DefaultConfig()}
+	env := &testEnv{t: t, st: st, cfg: app.DefaultConfig(), quit: make(chan struct{}, 1)}
 	env.h = New(Options{
 		Store:     st,
 		Config:    func() app.Config { return env.cfg },
@@ -43,6 +44,7 @@ func newEnv(t *testing.T) *testEnv {
 			return nil
 		},
 		PickExe: func() (string, error) { return `C:\Games\Test\test.exe`, nil },
+		Quit:    func() { env.quit <- struct{}{} },
 	}).Handler()
 	return env
 }
@@ -136,12 +138,12 @@ func TestSettingsThemeAndAutostart(t *testing.T) {
 	if !strings.Contains(env.do("GET", "/", nil).Body.String(), `data-theme="dark"`) {
 		t.Fatal("dark theme not injected")
 	}
-	env.decode(env.do("POST", "/api/settings", map[string]any{"theme": "light", "igdbClientId": "cid", "igdbClientSecret": "csecret", "autostart": true}), &settings)
-	if settings["theme"] != "light" || settings["igdbConfigured"] != true || len(env.auto) != 1 || !env.auto[0] {
+	env.decode(env.do("POST", "/api/settings", map[string]any{"theme": "light", "tgdbApiKey": "tgdbkey", "autostart": true}), &settings)
+	if settings["theme"] != "light" || settings["tgdbConfigured"] != true || len(env.auto) != 1 || !env.auto[0] {
 		t.Fatalf("settings = %v auto = %v", settings, env.auto)
 	}
 	env.decode(env.do("POST", "/api/settings", map[string]any{"theme": "system", "autostart": true}), &settings)
-	if settings["igdbConfigured"] != true || settings["autostart"] != true || len(env.auto) != 1 {
+	if settings["tgdbConfigured"] != true || settings["autostart"] != true || len(env.auto) != 1 {
 		t.Fatalf("settings fallback = %v auto = %v", settings, env.auto)
 	}
 	if strings.Contains(env.do("GET", "/", nil).Body.String(), "data-theme") {
@@ -149,22 +151,38 @@ func TestSettingsThemeAndAutostart(t *testing.T) {
 	}
 	var pub map[string]any
 	env.decode(env.do("GET", "/api/settings", nil), &pub)
-	if _, leaked := pub["igdbClientSecret"]; leaked || strings.Contains(env.do("GET", "/api/settings", nil).Body.String(), "csecret") {
+	if _, leaked := pub["tgdbApiKey"]; leaked || strings.Contains(env.do("GET", "/api/settings", nil).Body.String(), "tgdbkey") {
 		t.Fatal("secret leaked through settings endpoint")
+	}
+}
+
+func TestQuitEndpoint(t *testing.T) {
+	env := newEnv(t)
+	env.decode(env.do("POST", "/api/quit", map[string]any{}), &map[string]bool{})
+	select {
+	case <-env.quit:
+	case <-time.After(time.Second):
+		t.Fatal("quit callback not invoked")
+	}
+	req := httptest.NewRequest("POST", "/api/quit", strings.NewReader("{}"))
+	req.Header.Set("Content-Type", "text/plain")
+	rec := httptest.NewRecorder()
+	env.h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnsupportedMediaType {
+		t.Fatalf("non-json quit status = %d", rec.Code)
 	}
 }
 
 func TestMetadataSearchPickAndApply(t *testing.T) {
 	env := newEnv(t)
-	if rec := env.do("GET", "/api/igdb/search", nil); rec.Code != http.StatusBadRequest {
+	if rec := env.do("GET", "/api/steam/search", nil); rec.Code != http.StatusBadRequest {
 		t.Fatalf("missing query status = %d", rec.Code)
 	}
 	var search struct {
-		Configured bool              `json:"configured"`
-		Results    []json.RawMessage `json:"results"`
+		Results []json.RawMessage `json:"results"`
 	}
-	env.decode(env.do("GET", "/api/igdb/search?q=hollow", nil), &search)
-	if search.Configured || len(search.Results) != 0 {
+	env.decode(env.do("GET", "/api/steam/search?q=hollow", nil), &search)
+	if len(search.Results) != 0 {
 		t.Fatalf("search = %+v", search)
 	}
 	var picked map[string]any
@@ -178,18 +196,21 @@ func TestMetadataSearchPickAndApply(t *testing.T) {
 		Game     GameView `json:"game"`
 		CoverErr string   `json:"coverErr"`
 	}
-	env.decode(env.do("POST", "/api/igdb/apply", map[string]any{
+	env.decode(env.do("POST", "/api/steam/apply", map[string]any{
 		"gameId": game.ID,
-		"result": map[string]any{"igdbId": 1020, "name": "Hollow Knight", "genres": []string{"Adventure"}, "developer": "Team Cherry", "released": "2017-02-02"},
+		"result": map[string]any{"source": "steam", "sourceId": 367520, "name": "Hollow Knight", "genres": []string{"Adventure"}, "developer": "Team Cherry", "released": "2017-02-24"},
 	}), &applied)
-	if applied.Game.Metadata.IGDBID != 1020 || applied.Game.Metadata.Developer != "Team Cherry" || applied.CoverErr != "" {
+	if applied.Game.Metadata.Source != "steam" || applied.Game.Metadata.SourceID != 367520 || applied.Game.Metadata.Developer != "Team Cherry" || applied.CoverErr != "" {
 		t.Fatalf("applied = %+v", applied)
 	}
-	if rec := env.do("POST", "/api/igdb/apply", map[string]any{"gameId": "missing", "result": map[string]any{"igdbId": 1, "name": "X"}}); rec.Code != http.StatusNotFound {
+	if rec := env.do("POST", "/api/steam/apply", map[string]any{"gameId": "missing", "result": map[string]any{"source": "steam", "sourceId": 1, "name": "X"}}); rec.Code != http.StatusNotFound {
 		t.Fatalf("missing game status = %d", rec.Code)
 	}
-	if rec := env.do("POST", "/api/igdb/apply", map[string]any{"gameId": game.ID, "result": map[string]any{}}); rec.Code != http.StatusBadRequest {
+	if rec := env.do("POST", "/api/steam/apply", map[string]any{"gameId": game.ID, "result": map[string]any{}}); rec.Code != http.StatusBadRequest {
 		t.Fatalf("invalid result status = %d", rec.Code)
+	}
+	if rec := env.do("POST", "/api/steam/apply", map[string]any{"gameId": game.ID, "result": map[string]any{"source": "igdb", "sourceId": 4, "name": "X"}}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("unknown source status = %d", rec.Code)
 	}
 }
 

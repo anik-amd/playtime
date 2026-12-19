@@ -1,7 +1,9 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -11,29 +13,78 @@ import (
 	"playtime/internal/store"
 )
 
-func (s *Server) handleIGDBSearch(w http.ResponseWriter, r *http.Request) {
+func (s *Server) metadataClient() *metadata.Client {
+	if s.opts.Metadata == nil {
+		return nil
+	}
+	return s.opts.Metadata()
+}
+
+func mergeMetadata(base, detail metadata.Result) metadata.Result {
+	if detail.Source == "" {
+		return base
+	}
+	base.Source = detail.Source
+	base.SourceID = detail.SourceID
+	if detail.Name != "" {
+		base.Name = detail.Name
+	}
+	if len(detail.Genres) > 0 {
+		base.Genres = detail.Genres
+	}
+	if len(detail.Platforms) > 0 {
+		base.Platforms = detail.Platforms
+	}
+	if detail.Developer != "" {
+		base.Developer = detail.Developer
+	}
+	if detail.Publisher != "" {
+		base.Publisher = detail.Publisher
+	}
+	if detail.Released != "" {
+		base.Released = detail.Released
+	}
+	if detail.CoverURL != "" {
+		base.CoverURL = detail.CoverURL
+	}
+	return base
+}
+
+func (s *Server) resolveMetadata(ctx context.Context, res metadata.Result) (metadata.Result, error) {
+	res.Name = strings.TrimSpace(res.Name)
+	if (res.Source != metadata.SourceSteam && res.Source != metadata.SourceTGDB) || res.SourceID <= 0 {
+		return metadata.Result{}, errors.New("invalid metadata result")
+	}
+	if client := s.metadataClient(); client != nil {
+		if detail, err := client.Detail(ctx, res.Source, res.SourceID); err == nil {
+			res = mergeMetadata(res, detail)
+		}
+	}
+	if res.Name == "" {
+		return metadata.Result{}, errors.New("invalid metadata result")
+	}
+	return res, nil
+}
+
+func (s *Server) handleMetadataSearch(w http.ResponseWriter, r *http.Request) {
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
 	if query == "" {
 		writeError(w, http.StatusBadRequest, "query required")
 		return
 	}
-	var client *metadata.Client
-	if s.opts.Metadata != nil {
-		client = s.opts.Metadata()
+	results := []metadata.Result{}
+	if client := s.metadataClient(); client != nil {
+		found, err := client.Search(r.Context(), query)
+		if err != nil {
+			writeError(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		results = found
 	}
-	if client == nil || !client.Configured() {
-		writeJSON(w, map[string]any{"configured": false, "results": []metadata.Result{}})
-		return
-	}
-	results, err := client.Search(r.Context(), query)
-	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error())
-		return
-	}
-	writeJSON(w, map[string]any{"configured": true, "results": results})
+	writeJSON(w, map[string]any{"results": results})
 }
 
-func (s *Server) handleIGDBApply(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleMetadataApply(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		GameID string          `json:"gameId"`
 		Result metadata.Result `json:"result"`
@@ -47,38 +98,13 @@ func (s *Server) handleIGDBApply(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "game not found")
 		return
 	}
-	res := body.Result
-	if res.IGDBID == 0 || strings.TrimSpace(res.Name) == "" {
-		writeError(w, http.StatusBadRequest, "invalid metadata result")
+	res, err := s.resolveMetadata(r.Context(), body.Result)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	coverFile := ""
-	coverErr := ""
-	if res.ImageID != "" {
-		var client *metadata.Client
-		if s.opts.Metadata != nil {
-			client = s.opts.Metadata()
-		}
-		if client != nil {
-			name, err := client.DownloadCover(r.Context(), res.ImageID, s.opts.CoversDir)
-			if err != nil {
-				coverErr = err.Error()
-			} else {
-				coverFile = name
-			}
-		}
-	}
-	g.Metadata = store.Metadata{
-		IGDBID:    res.IGDBID,
-		Genres:    res.Genres,
-		Platforms: res.Platforms,
-		Developer: res.Developer,
-		Publisher: res.Publisher,
-		Released:  res.Released,
-		Summary:   res.Summary,
-		CoverFile: coverFile,
-		CoverHash: res.ImageID,
-	}
+	coverFile, coverErr := s.downloadCover(r.Context(), res.CoverURL)
+	g.Metadata = metadataFromResult(res, coverFile)
 	if strings.TrimSpace(g.Name) == "" {
 		g.Name = res.Name
 	}

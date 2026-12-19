@@ -19,7 +19,7 @@ Events are appended to `events\<deviceId>\<YYYY-MM-DD>.jsonl` under the OneDrive
 | 3 | Library model — game CRUD, status/rating/dates/installed, rules, metadata refs | CRUD tests pass |
 | 4 | Session engine — state machine, grace/idle, title+exe matching, auto-status | tracker tests pass against fakes |
 | 5 | Windows integration — foreground/idle, tray, autostart, single instance, file dialog, ShellExecute, now-playing | exe runs, tray shows today's time |
-| 6 | API + flows — add/edit game, filters, journal CRUD, manual sessions/backfills, export/import, IGDB metadata | API endpoints tested, dashboard serves pages |
+| 6 | API + flows - add/edit game, filters, journal CRUD, manual sessions/backfills, export/import, Steam metadata | API endpoints tested, dashboard serves pages |
 | 7 | Dashboard shell — Carbon build, three themes, nav, Overview, Library, Settings | lint clean at 1440/768/390 |
 | 8 | Game detail — stats charts, sessions, journal, rating/status editors | charts draw from real data |
 | 9 | Insights + advanced filters — heatmap, hour×weekday matrix, share bar, histogram, insight lines | insight lines generated from numbers only |
@@ -45,11 +45,15 @@ Events are appended to `events\<deviceId>\<YYYY-MM-DD>.jsonl` under the OneDrive
 ## Decisions
 
 - SQLite dropped — startup replays the JSONL event log into memory.
-- Auto-discovery dropped — games are added manually via file picker + IGDB search.
-- Statuses: `playing` (auto on first session, only if status empty) / `completed` / `abandoned` / `paused`.
-- Rating: whole stars 1–5, or none.
+- Auto-discovery dropped - games are added manually via file picker + Steam search.
+- Statuses: `playing` (auto on first session, only if status empty) / `completed` / `abandoned` / `paused` / `wishlist`. Library tabs group Playing (`playing` or empty), Played (`completed` / `paused` / `abandoned`), and Wishlist (`wishlist`).
+- Rating: whole stars 1-5, or none.
 - Journal: title + body + date played, markdown dialect, hand-written parser.
-- Themes: `System` / `Light` (Carbon `g10`) / `Dark` (`g100`), toggle in Settings.
+- Themes: `System` / `Light` (Carbon `g10`) / `Dark` (`g100`), one cycling icon button in the sidebar footer (System → Light → Dark); sidebar collapse state is local-only (`localStorage`).
+- Top-bar search queries the Steam Store API by default and TheGamesDB too when a key is saved; it opens a detail preview, and `POST /api/steam/add` creates a library game from a search result with a chosen status and downloads its cover when available.
+- Metadata sources: keyless Steam Store API for modern games, optional free TheGamesDB key for retro and emulated titles. No IGDB.
+- Charts use the measured container width for their viewBox so labels stay proportional.
 - One data hue (Carbon cyan `#33b1ff`) on data marks only.
-- IGDB keys: local-only, bring your own, CI secret scan enforces.
+- TheGamesDB key: local-only, optional, CI secret scan enforces.
+- Quit from the tray or the footer power button flushes the in-progress session, closes the tray, stops the HTTP server, and exits.
 - Linux: supported later via platform interfaces; not built now.

@@ -1,4 +1,25 @@
-let libraryFilter = { q: "", installed: "all", status: "", rating: "", sort: "name", genre: "", platform: "", year: "", developer: "" };
+let libraryFilter = { tab: "playing", q: "", installed: "all", status: "", rating: "", sort: "name", genre: "", platform: "", year: "", developer: "" };
+
+const LIB_TABS = [
+  ["playing", "Playing"],
+  ["played", "Played"],
+  ["wishlist", "Wishlist"]
+];
+
+const PLAYED_STATUSES = ["completed", "paused", "abandoned"];
+
+function inLibraryTab(g, tab) {
+  const s = g.status || "";
+  if (tab === "playing") return s === "playing" || s === "";
+  if (tab === "played") return PLAYED_STATUSES.includes(s);
+  return s === "wishlist";
+}
+
+function tabEmptyMessage(tab) {
+  if (tab === "playing") return "No games in progress";
+  if (tab === "played") return "No played games yet";
+  return "No wishlist games yet";
+}
 
 function collectMetaFacets() {
   const genres = new Set(), platforms = new Set(), years = new Set(), developers = new Set();
@@ -28,16 +49,24 @@ function tileHtml(g) {
 }
 
 function renderLibrary(view) {
-  const igdb = !!S.settings.igdbConfigured;
-  const facets = igdb ? collectMetaFacets() : { genres: [], platforms: [], years: [], developers: [] };
-  const statuses = ["playing", "completed", "paused", "abandoned"];
+  if (!LIB_TABS.some(t => t[0] === libraryFilter.tab)) libraryFilter.tab = "playing";
+  const facets = collectMetaFacets();
+  const tab = libraryFilter.tab;
+  const statuses = tab === "played" ? PLAYED_STATUSES : [];
+  if (tab === "played" && libraryFilter.status && !PLAYED_STATUSES.includes(libraryFilter.status)) libraryFilter.status = "";
+  const counts = {};
+  LIB_TABS.forEach(([value]) => { counts[value] = S.games.filter(g => inLibraryTab(g, value)).length; });
   const installedCount = S.games.filter(g => g.installed).length;
   const opts = (list, label) => `<option value="">${label}</option>` + list.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
   const stored = libraryFilter;
   const addBtn = `<button class="btn" id="add-game-btn">${icon("plus")}Add game</button>`;
   const sub = `${S.games.length} ${S.games.length === 1 ? "game" : "games"} · ${installedCount} installed`;
+  const tabsHtml = `<div class="lib-tabs" role="tablist" aria-label="Library">
+    ${LIB_TABS.map(([value, label]) => `<button type="button" class="lib-tab ${tab === value ? "on" : ""}" role="tab" aria-selected="${tab === value}" data-tab="${value}">${esc(label)}<span class="lib-tab-count">${counts[value]}</span></button>`).join("")}
+  </div>`;
   view.innerHTML = `
     ${pageHead("library", "Library", sub, addBtn)}
+    ${tabsHtml}
     <div class="filters">
       <div class="search-box">${icon("search")}<input class="input" id="f-q" placeholder="Search games" value="${esc(stored.q)}" aria-label="Search games"></div>
       <select class="select" id="f-installed" aria-label="Install state">
@@ -45,7 +74,7 @@ function renderLibrary(view) {
         <option value="installed">Installed</option>
         <option value="not">Not installed</option>
       </select>
-      <select class="select" id="f-status" aria-label="Status">${opts(statuses, "Any status")}</select>
+      ${statuses.length ? `<select class="select" id="f-status" aria-label="Status"><option value="">Any status</option>${statuses.map(s => `<option value="${s}">${statusLabel(s)}</option>`).join("")}</select>` : ""}
       <select class="select" id="f-rating" aria-label="Rating">
         <option value="">Any rating</option>
         ${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${n} star${n > 1 ? "s" : ""}</option>`).join("")}
@@ -58,12 +87,10 @@ function renderLibrary(view) {
         <option value="rating">Rating</option>
         <option value="added">Date added</option>
       </select>
-      ${igdb
-        ? `<select class="select" id="f-genre" aria-label="Genre">${opts(facets.genres, "Any genre")}</select>
-           <select class="select" id="f-platform" aria-label="Platform">${opts(facets.platforms, "Any platform")}</select>
-           <select class="select" id="f-year" aria-label="Year">${opts(facets.years, "Any year")}</select>
-           <select class="select" id="f-developer" aria-label="Developer">${opts(facets.developers, "Any developer")}</select>`
-        : `<div class="filters-note">${icon("info", "icon-sm")}Add IGDB keys in Settings to filter by genre, platform, year, or developer.</div>`}
+      ${facets.genres.length ? `<select class="select" id="f-genre" aria-label="Genre">${opts(facets.genres, "Any genre")}</select>` : ""}
+      ${facets.platforms.length ? `<select class="select" id="f-platform" aria-label="Platform">${opts(facets.platforms, "Any platform")}</select>` : ""}
+      ${facets.years.length ? `<select class="select" id="f-year" aria-label="Year">${opts(facets.years, "Any year")}</select>` : ""}
+      ${facets.developers.length ? `<select class="select" id="f-developer" aria-label="Developer">${opts(facets.developers, "Any developer")}</select>` : ""}
     </div>
     <div class="lib-grid" id="lib-grid"></div>`;
 
@@ -77,7 +104,7 @@ function renderLibrary(view) {
   const year = view.querySelector("#f-year");
   const developer = view.querySelector("#f-developer");
   inst.value = stored.installed;
-  stat.value = stored.status;
+  if (stat) stat.value = [...stat.options].some(o => o.value === stored.status) ? stored.status : "";
   rate.value = stored.rating;
   sort.value = stored.sort;
   if (genre) genre.value = stored.genre;
@@ -88,7 +115,7 @@ function renderLibrary(view) {
   function draw() {
     libraryFilter.q = q.value;
     libraryFilter.installed = inst.value;
-    libraryFilter.status = stat.value;
+    libraryFilter.status = stat ? stat.value : "";
     libraryFilter.rating = rate.value;
     libraryFilter.sort = sort.value;
     libraryFilter.genre = genre ? genre.value : "";
@@ -99,6 +126,7 @@ function renderLibrary(view) {
     const needle = f.q.trim().toLowerCase();
     const list = S.games.filter(g => {
       const m = g.metadata || {};
+      if (!inLibraryTab(g, f.tab)) return false;
       if (needle && !g.name.toLowerCase().includes(needle) && !(m.developer || "").toLowerCase().includes(needle)) return false;
       if (f.installed === "installed" && !g.installed) return false;
       if (f.installed === "not" && g.installed) return false;
@@ -121,15 +149,20 @@ function renderLibrary(view) {
     });
     const grid = view.querySelector("#lib-grid");
     if (!list.length) {
-      grid.innerHTML = S.games.length
+      grid.innerHTML = counts[f.tab]
         ? emptyHtml("search", "No games match these filters")
-        : emptyHtml("library", "No games yet");
+        : emptyHtml("library", tabEmptyMessage(f.tab));
       return;
     }
     grid.innerHTML = list.map(tileHtml).join("");
     bindActivate(grid, "[data-id]", t => navTo("#/game/" + t.dataset.id));
   }
 
+  view.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
+    libraryFilter.tab = b.dataset.tab;
+    libraryFilter.status = "";
+    renderLibrary(view);
+  }));
   [q, inst, stat, rate, sort, genre, platform, year, developer].forEach(el => {
     if (!el) return;
     el.addEventListener(el === q ? "input" : "change", draw);

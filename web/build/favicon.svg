@@ -1,23 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
   <defs>
-    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="248" y2="248">
+    <linearGradient id="g" x1="8" y1="8" x2="248" y2="248" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#1192e8"/>
       <stop offset=".5" stop-color="#0f62fe"/>
       <stop offset="1" stop-color="#0043ce"/>
     </linearGradient>
   </defs>
-  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#g)"/>
-  <g fill="#fff">
-    <rect x="50" y="84" width="156" height="82" rx="34"/>
-    <circle cx="68" cy="152" r="46"/>
-    <circle cx="188" cy="152" r="46"/>
-  </g>
-  <g fill="url(#g)">
-    <rect x="80" y="112" width="24" height="36" rx="6"/>
-    <rect x="72" y="124" width="40" height="12" rx="6"/>
-    <circle cx="170" cy="110" r="7.5"/>
-    <circle cx="186" cy="126" r="7.5"/>
-    <circle cx="170" cy="142" r="7.5"/>
-    <circle cx="154" cy="126" r="7.5"/>
-  </g>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#g)"/>
+  <circle cx="128" cy="130" r="61" fill="none" stroke="#fff" stroke-width="26"/>
+  <path d="M110 98 L110 162 L164 130 Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
 </svg>

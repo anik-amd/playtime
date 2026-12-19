@@ -31,7 +31,7 @@ internal/platform/     platform abstractions + Win32 implementation
 internal/tracker/      session state machine, grace/idle rules, matching
 internal/store/        event log, catalog, materialization, sync merge
 internal/stats/        aggregation, streaks, heatmap, insights (pure)
-internal/metadata/     IGDB client, cache, attribution
+internal/metadata/     metadata client (Steam Store API + optional TheGamesDB), cover cache
 internal/server/       JSON API + embedded assets
 web/                   dashboard source + embed.FS wrapper
 web/build/             compiled carbon.css + fonts + hand-written JS/CSS/HTML (embedded)
@@ -55,13 +55,13 @@ scripts/               install.ps1, uninstall.ps1
 
 - Sync root: `<Documents>\playtime\` via `SHGetKnownFolderPath(FOLDERID_Documents)` — follows OneDrive redirect automatically.
 - Event log: `events\<deviceId>\<YYYY-MM-DD>.jsonl`. Device id = hash(hostname + MachineGuid). A device only ever writes files named with its own id → no shared file, no OneDrive conflict.
-- Local config: `%LOCALAPPDATA%\playtime\config.json` (theme, IGDB keys, tracking intervals — never synced).
+- Local config: `%LOCALAPPDATA%\playtime\config.json` (theme, TheGamesDB key, tracking intervals — never synced).
 - Startup replays the log into memory and serves from there. No database, no index, no rebuild step.
 - Event kinds: `game`, `gameDelete`, `journal`, `journalDelete`, `segment`, `segmentDelete`, `settings`.
 
-## IGDB keys
+## Metadata sources
 
-Settings → Metadata holds `Client ID` + `Client Secret`, stored locally only. **No built-in key, no demo key, no shared key.** CI runs `.github/scripts/secret-scan.sh` and fails the build if a Client ID/Secret literal appears anywhere in the source tree.
+The Steam Store API is the default metadata source and needs no key. TheGamesDB is an optional second tier for retro and emulated games: its key lives in Settings → Metadata, stored locally only. **No built-in key, no demo key, no shared key.** CI runs `.github/scripts/secret-scan.sh` and fails the build if API key material appears anywhere in the source tree.
 
 ## Git
 

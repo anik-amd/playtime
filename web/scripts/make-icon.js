@@ -29,15 +29,24 @@ function disc(x, y, cx, cy, r) {
   return dx * dx + dy * dy <= r * r;
 }
 
+const TRI = [[107.8, 94.2], [168.3, 130], [107.8, 165.8]];
+
+function cross(ax, ay, bx, by, px, py) {
+  return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+}
+
+function inTri(x, y) {
+  return cross(TRI[0][0], TRI[0][1], TRI[1][0], TRI[1][1], x, y) >= 0 &&
+    cross(TRI[1][0], TRI[1][1], TRI[2][0], TRI[2][1], x, y) >= 0 &&
+    cross(TRI[2][0], TRI[2][1], TRI[0][0], TRI[0][1], x, y) >= 0;
+}
+
 function sample(x, y) {
-  if (!roundRect(x, y, 8, 8, 248, 248, 54)) return [0, 0, 0, 0];
+  if (!roundRect(x, y, 8, 8, 248, 248, 56)) return [0, 0, 0, 0];
   const bg = gradient(x, y);
-  const body = roundRect(x, y, 50, 84, 206, 166, 34) || disc(x, y, 68, 152, 46) || disc(x, y, 188, 152, 46);
-  if (!body) return [bg[0], bg[1], bg[2], 255];
-  const dpad = roundRect(x, y, 80, 112, 104, 148, 6) || roundRect(x, y, 72, 124, 112, 136, 6);
-  const btns = disc(x, y, 170, 110, 7.5) || disc(x, y, 186, 126, 7.5) || disc(x, y, 170, 142, 7.5) || disc(x, y, 154, 126, 7.5);
-  if (dpad || btns) return [bg[0], bg[1], bg[2], 255];
-  return [255, 255, 255, 255];
+  const ring = disc(x, y, 128, 130, 74) && !disc(x, y, 128, 130, 48);
+  if (ring || inTri(x, y)) return [255, 255, 255, 255];
+  return [bg[0], bg[1], bg[2], 255];
 }
 
 function render(size) {

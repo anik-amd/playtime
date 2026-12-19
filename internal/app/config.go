@@ -23,8 +23,7 @@ type Config struct {
 	Autostart        bool     `json:"autostart"`
 	Paused           bool     `json:"paused"`
 	Ignore           []string `json:"ignore"`
-	IGDBClientID     string   `json:"igdbClientId"`
-	IGDBClientSecret string   `json:"igdbClientSecret"`
+	TGDBApiKey       string   `json:"tgdbApiKey"`
 	DataDir          string   `json:"dataDir"`
 }
 

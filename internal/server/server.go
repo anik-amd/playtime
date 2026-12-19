@@ -30,6 +30,7 @@ type Options struct {
 	PickExe   func() (string, error)
 	Metadata  func() *metadata.Client
 	Autostart func(bool) error
+	Quit      func()
 }
 
 type Server struct {
@@ -53,13 +54,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/journal/{id}", s.handleDeleteJournal)
 	mux.HandleFunc("DELETE /api/sessions/{id}", s.handleDeleteSession)
 	mux.HandleFunc("POST /api/launch", s.handleLaunch)
-	mux.HandleFunc("GET /api/igdb/search", s.handleIGDBSearch)
-	mux.HandleFunc("POST /api/igdb/apply", s.handleIGDBApply)
+	mux.HandleFunc("GET /api/steam/search", s.handleMetadataSearch)
+	mux.HandleFunc("POST /api/steam/apply", s.handleMetadataApply)
+	mux.HandleFunc("POST /api/steam/add", s.handleMetadataAdd)
 	mux.HandleFunc("POST /api/pick-exe", s.handlePickExe)
 	mux.HandleFunc("GET /api/export", s.handleExport)
 	mux.HandleFunc("POST /api/import", s.handleImport)
 	mux.HandleFunc("GET /api/settings", s.handleGetSettings)
 	mux.HandleFunc("POST /api/settings", s.handleSaveSettings)
+	mux.HandleFunc("POST /api/quit", s.handleQuit)
 
 	mux.HandleFunc("/covers/", s.handleCover)
 
@@ -106,6 +109,17 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		"now":      now,
 		"settings": publicSettings(s.opts.Config()),
 	})
+}
+
+func (s *Server) handleQuit(w http.ResponseWriter, r *http.Request) {
+	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		writeError(w, http.StatusUnsupportedMediaType, "json body required")
+		return
+	}
+	if s.opts.Quit != nil {
+		go s.opts.Quit()
+	}
+	writeJSON(w, map[string]bool{"ok": true})
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

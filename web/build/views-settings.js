@@ -1,15 +1,7 @@
 function renderSettings(view) {
   const s = S.settings || {};
-  const theme = s.theme || "system";
-  const themes = [["system", "monitor", "System"], ["light", "sun", "Light"], ["dark", "moon", "Dark"]];
   view.innerHTML = `
     ${pageHead("settings", "Settings", "Local configuration")}
-    <div class="panel">
-      <div class="panel-head">${panelTitle("monitor", "Appearance")}</div>
-      <div class="seg" id="theme-seg" role="group" aria-label="Theme">
-        ${themes.map(([value, ic, label]) => `<button type="button" data-theme="${value}" class="${theme === value ? "on" : ""}" aria-pressed="${theme === value}">${icon(ic, "icon-sm")}${label}</button>`).join("")}
-      </div>
-    </div>
     <div class="panel">
       <div class="panel-head">${panelTitle("activity", "Tracking")}</div>
       <div class="grid-2">
@@ -26,16 +18,15 @@ function renderSettings(view) {
         <button class="btn" id="s-save-tracking">${icon("check")}Save</button>
       </div>
     </div>
-    <div class="panel">
-      <div class="panel-head">${panelTitle("key", "Metadata (IGDB)")}<span class="tag ${s.igdbConfigured ? "st-completed" : ""}">${icon(s.igdbConfigured ? "check" : "info", "icon-sm")}${s.igdbConfigured ? "Configured" : "Not connected"}</span></div>
+    <div class="panel" id="settings-metadata">
+      <div class="panel-head">${panelTitle("key", "Metadata")}<span class="tag ${s.tgdbConfigured ? "st-completed" : ""}">${icon(s.tgdbConfigured ? "check" : "info", "icon-sm")}${s.tgdbConfigured ? "TheGamesDB connected" : "Steam only"}</span></div>
       <div class="grid-2">
-        <div class="field"><label for="s-igdb-id">Client ID</label><input class="input" id="s-igdb-id" name="igdb-client-id" autocomplete="off" placeholder="${s.igdbConfigured ? "Configured" : ""}"></div>
-        <div class="field"><label for="s-igdb-secret">Client Secret</label><input class="input" id="s-igdb-secret" name="igdb-client-secret" type="password" autocomplete="new-password" placeholder="${s.igdbConfigured ? "Configured" : ""}"></div>
+        <div class="field field-wide"><label for="s-tgdb-key">TheGamesDB API key (optional)</label><input class="input" id="s-tgdb-key" name="tgdb-api-key" type="password" autocomplete="new-password" placeholder="${s.tgdbConfigured ? "Configured" : ""}"></div>
       </div>
+      <div class="sub">Steam works without a key. For retro and emulated games, get a free key at <a href="https://thegamesdb.net" target="_blank" rel="noopener noreferrer">thegamesdb.net</a> (plain email, no phone).</div>
       <div class="panel-actions">
-        <button class="btn" id="s-save-meta">${icon("check")}Save keys</button>
+        <button class="btn" id="s-save-meta">${icon("check")}Save key</button>
         <span class="sub">${icon("shield", "icon-sm")}Stored locally, never synced.</span>
-        <span class="sub panel-aside">Game data from <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB.com</a></span>
       </div>
     </div>
     <div class="panel">
@@ -47,15 +38,6 @@ function renderSettings(view) {
       </div>
       <div class="sub" style="margin-top:10px">Games, sessions, and journal entries in one JSON file.</div>
     </div>`;
-
-  view.querySelectorAll("#theme-seg button").forEach(b => b.addEventListener("click", async () => {
-    try {
-      const next = { ...S.settings, theme: b.dataset.theme };
-      await api("POST", "/api/settings", next);
-      applyTheme(b.dataset.theme);
-      await load();
-    } catch (err) { alert(err.message); }
-  }));
 
   view.querySelector("#s-save-tracking").addEventListener("click", async () => {
     try {
@@ -76,8 +58,7 @@ function renderSettings(view) {
     try {
       const next = {
         ...S.settings,
-        igdbClientId: view.querySelector("#s-igdb-id").value.trim(),
-        igdbClientSecret: view.querySelector("#s-igdb-secret").value.trim(),
+        tgdbApiKey: view.querySelector("#s-tgdb-key").value.trim(),
       };
       await api("POST", "/api/settings", next);
       await load();
@@ -102,10 +83,4 @@ function renderSettings(view) {
       alert(err.message || "Import failed");
     }
   });
-}
-
-function applyTheme(theme) {
-  const html = document.documentElement;
-  if (theme === "light" || theme === "dark") html.setAttribute("data-theme", theme);
-  else html.removeAttribute("data-theme");
 }

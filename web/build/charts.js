@@ -1,6 +1,7 @@
 const CH = (() => {
   const NS = "http://www.w3.org/2000/svg";
   const HUE = "var(--hue-data)";
+  const HEIGHT = 220;
   let tipEl = null;
 
   function el(tag, attrs) {
@@ -84,18 +85,23 @@ const CH = (() => {
     return r <= 0.25 ? 1 : r <= 0.5 ? 2 : r <= 0.75 ? 3 : 4;
   }
 
-  function bars(container, data, opts) {
-    opts = opts || {};
-    container.innerHTML = "";
-    const values = data.map(d => d.seconds || 0);
-    const maxVal = Math.max.apply(null, values.concat([1]));
-    if (!values.some(v => v > 0)) { empty(container, "No sessions yet"); return; }
-    const count = opts.mode === "count";
-    const fmt = count ? (v => String(Math.round(v))) : fmtHours;
-    const W = 600, H = 200, padL = 44, padR = 8, padT = 12, padB = 24;
-    const plotW = W - padL - padR, plotH = H - padT - padB;
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", preserveAspectRatio: "none" });
-    const top = niceTop(maxVal, count);
+  function chartWidth(container) {
+    return Math.max(240, Math.round(container.clientWidth || 600));
+  }
+
+  function mountResponsive(container, draw) {
+    draw();
+    if (typeof ResizeObserver === "undefined") return;
+    let last = container.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (!container.isConnected) { ro.disconnect(); return; }
+      const w = container.clientWidth;
+      if (w > 0 && Math.abs(w - last) > 24) { last = w; draw(); }
+    });
+    ro.observe(container);
+  }
+
+  function gridLines(svg, W, top, fmt, padL, padR, padT, plotH) {
     for (let i = 0; i <= 3; i++) {
       const v = top * (3 - i) / 3;
       const y = padT + plotH * i / 3;
@@ -104,6 +110,20 @@ const CH = (() => {
       t.textContent = fmt(v);
       svg.appendChild(t);
     }
+  }
+
+  function drawBars(container, data, opts) {
+    container.innerHTML = "";
+    const values = data.map(d => d.seconds || 0);
+    const maxVal = Math.max.apply(null, values.concat([1]));
+    if (!values.some(v => v > 0)) { empty(container, "No sessions yet"); return; }
+    const count = opts.mode === "count";
+    const fmt = count ? (v => String(Math.round(v))) : fmtHours;
+    const W = chartWidth(container), H = HEIGHT, padL = 44, padR = 8, padT = 12, padB = 24;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart" });
+    const top = niceTop(maxVal, count);
+    gridLines(svg, W, top, fmt, padL, padR, padT, plotH);
     const n = data.length;
     const slot = plotW / n;
     const bw = Math.max(2, Math.min(slot - 2, 24));
@@ -133,23 +153,20 @@ const CH = (() => {
     bindTips(container);
   }
 
-  function line(container, data, opts) {
+  function bars(container, data, opts) {
     opts = opts || {};
+    mountResponsive(container, () => drawBars(container, data, opts));
+  }
+
+  function drawLine(container, data, opts) {
     container.innerHTML = "";
     const values = data.map(d => d.seconds || 0);
     if (!values.some(v => v > 0)) { empty(container, "No sessions yet"); return; }
-    const W = 600, H = 200, padL = 44, padR = 8, padT = 12, padB = 24;
+    const W = chartWidth(container), H = HEIGHT, padL = 44, padR = 8, padT = 12, padB = 24;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const top = niceTop(Math.max.apply(null, values), false);
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", preserveAspectRatio: "none" });
-    for (let i = 0; i <= 3; i++) {
-      const v = top * (3 - i) / 3;
-      const y = padT + plotH * i / 3;
-      svg.appendChild(el("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: "var(--cds-border-subtle)", "stroke-width": 1 }));
-      const t = el("text", { x: padL - 6, y: y + 4, "text-anchor": "end", "font-size": 10, fill: "var(--cds-text-secondary)" });
-      t.textContent = fmtHours(v);
-      svg.appendChild(t);
-    }
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart" });
+    gridLines(svg, W, top, fmtHours, padL, padR, padT, plotH);
     const n = data.length;
     const stepX = n > 1 ? plotW / (n - 1) : 0;
     const pts = data.map((d, i) => [padL + stepX * i, padT + plotH - plotH * ((d.seconds || 0) / top)]);
@@ -188,6 +205,11 @@ const CH = (() => {
     svg.appendChild(hit);
     container.appendChild(svg);
     CH.table(container, [opts.labelHeader || "Date", opts.valueLabel || "Playtime"], data.map(d => [d.date || d.label || "", fmtHours(d.seconds || 0)]));
+  }
+
+  function line(container, data, opts) {
+    opts = opts || {};
+    mountResponsive(container, () => drawLine(container, data, opts));
   }
 
   return { bars, line, tips: bindTips, fmtHours, rampLevel };

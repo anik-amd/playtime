@@ -2,180 +2,153 @@ package metadata
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func testClient(t *testing.T, handler http.HandlerFunc) *Client {
 	t.Helper()
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
-	c := New("cid", "csecret")
-	c.tokenURL = srv.URL + "/token"
-	c.apiURL = srv.URL + "/games"
-	c.imageURL = srv.URL + "/img/"
+	c := New("tgdb-test-key")
+	c.steamSearchURL = srv.URL + "/storesearch"
+	c.steamDetailURL = srv.URL + "/appdetails"
+	c.tgdbURL = srv.URL + "/tgdb"
+	c.pace = 0
+	c.retryDelay = time.Millisecond
 	return c
 }
 
-func TestSearchFetchesTokenAndParsesResults(t *testing.T) {
-	var tokenHits, apiHits atomic.Int32
+func TestSteamSearchParsesResultsAndFiltersNonApps(t *testing.T) {
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/token":
-			tokenHits.Add(1)
-			if r.URL.Query().Get("client_id") != "cid" || r.URL.Query().Get("client_secret") != "csecret" {
-				t.Errorf("bad credentials in token request: %s", r.URL.RawQuery)
-			}
-			if r.URL.Query().Get("grant_type") != "client_credentials" {
-				t.Errorf("bad grant type")
-			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "tok1", "expires_in": 3600})
-		case "/games":
-			apiHits.Add(1)
-			if r.Header.Get("Client-ID") != "cid" || r.Header.Get("Authorization") != "Bearer tok1" {
-				t.Errorf("bad api headers: %v", r.Header)
-			}
-			body := make([]byte, 512)
-			n, _ := r.Body.Read(body)
-			if !strings.Contains(string(body[:n]), `search "hollow knight"`) {
-				t.Errorf("query missing search term: %q", string(body[:n]))
-			}
-			_, _ = w.Write([]byte(`[
-				{"id": 1020, "name": "Hollow Knight", "first_release_date": 1485993600,
-				 "genres": [{"name": "Platform"}, {"name": "Adventure"}],
-				 "platforms": [{"name": "PC"}],
-				 "involved_companies": [
-				   {"developer": false, "publisher": true, "company": {"name": "Team Cherry Sales"}},
-				   {"developer": true, "publisher": false, "company": {"name": "Team Cherry"}}
-				 ],
-				 "summary": "A bug adventure.",
-				 "cover": {"image_id": "co1abc"}}
-			]`))
-		default:
+		if r.URL.Path != "/storesearch" {
 			http.NotFound(w, r)
+			return
 		}
+		if r.URL.Query().Get("term") != "hades" || r.URL.Query().Get("cc") != "us" || r.URL.Query().Get("l") != "english" {
+			t.Errorf("bad query: %s", r.URL.RawQuery)
+		}
+		_, _ = w.Write([]byte(`{"items": [
+			{"type": "app", "name": "  Hades  ", "id": 1145360, "platforms": {"windows": true}},
+			{"type": "bundle", "name": "Hades Bundle", "id": 900},
+			{"type": "app", "name": "", "id": 901},
+			{"type": "app", "name": "Hades II", "id": 1145350, "platforms": {"windows": true, "mac": true}}
+		]}`))
 	})
-
-	results, err := c.Search(context.Background(), "hollow knight")
+	results, err := c.Search(context.Background(), "hades")
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
-	if len(results) != 1 {
-		t.Fatalf("want 1 result, got %d", len(results))
+	if len(results) != 2 {
+		t.Fatalf("results = %d", len(results))
 	}
-	r := results[0]
-	if r.IGDBID != 1020 || r.Name != "Hollow Knight" {
-		t.Errorf("bad identity: %+v", r)
+	first := results[0]
+	if first.Source != SourceSteam || first.SourceID != 1145360 || first.Name != "Hades" {
+		t.Fatalf("first = %+v", first)
 	}
-	if r.Released != "2017-02-02" {
-		t.Errorf("released = %q", r.Released)
+	if len(first.Platforms) != 1 || first.Platforms[0] != "Windows" {
+		t.Fatalf("platforms = %v", first.Platforms)
 	}
-	if r.Developer != "Team Cherry" || r.Publisher != "Team Cherry Sales" {
-		t.Errorf("companies: dev=%q pub=%q", r.Developer, r.Publisher)
-	}
-	if len(r.Genres) != 2 || r.Genres[0] != "Adventure" || r.Genres[1] != "Platform" {
-		t.Errorf("genres = %v", r.Genres)
-	}
-	if r.ImageID != "co1abc" {
-		t.Errorf("image id = %q", r.ImageID)
-	}
-	if tokenHits.Load() != 1 || apiHits.Load() != 1 {
-		t.Errorf("token hits=%d api hits=%d", tokenHits.Load(), apiHits.Load())
+	if !strings.HasSuffix(first.CoverURL, "/1145360/library_600x900.jpg") {
+		t.Fatalf("cover = %q", first.CoverURL)
 	}
 }
 
-func TestSearchCachesTokenAndRefreshesOn401(t *testing.T) {
-	var tokenHits, apiHits atomic.Int32
+func TestSteamDetailParsesFields(t *testing.T) {
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/token":
-			n := tokenHits.Add(1)
-			tok := "tok1"
-			if n > 1 {
-				tok = "tok2"
-			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"access_token": tok, "expires_in": 3600})
-		case "/games":
-			apiHits.Add(1)
-			if r.Header.Get("Authorization") == "Bearer tok1" && apiHits.Load() >= 3 {
-				w.WriteHeader(http.StatusUnauthorized)
-				return
-			}
-			_, _ = w.Write([]byte(`[]`))
-		}
-	})
-
-	if _, err := c.Search(context.Background(), "a"); err != nil {
-		t.Fatalf("first search: %v", err)
-	}
-	if _, err := c.Search(context.Background(), "b"); err != nil {
-		t.Fatalf("second search: %v", err)
-	}
-	if tokenHits.Load() != 1 {
-		t.Errorf("token should be cached, hits=%d", tokenHits.Load())
-	}
-	if _, err := c.Search(context.Background(), "c"); err != nil {
-		t.Fatalf("third search: %v", err)
-	}
-	if tokenHits.Load() != 2 || apiHits.Load() != 4 {
-		t.Errorf("expected refresh retry: token hits=%d api hits=%d", tokenHits.Load(), apiHits.Load())
-	}
-}
-
-func TestSearchReportsAPIErrors(t *testing.T) {
-	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/token" {
-			_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "tok", "expires_in": 3600})
+		if r.URL.Path != "/appdetails" || r.URL.Query().Get("appids") != "367520" {
+			http.NotFound(w, r)
 			return
 		}
-		http.Error(w, `{"message":"bad query"}`, http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"367520": {"success": true, "data": {
+			"developers": ["Team Cherry"], "publishers": ["Team Cherry Sales"],
+			"platforms": {"windows": true, "mac": true, "linux": false},
+			"genres": [{"id": "25", "description": "Adventure"}, {"id": "1", "description": "Action"}],
+			"release_date": {"coming_soon": false, "date": "24 Feb, 2017"}
+		}}}`))
 	})
-	if _, err := c.Search(context.Background(), "x"); err == nil {
-		t.Fatal("expected error for 400 response")
+	res, err := c.Detail(context.Background(), SourceSteam, 367520)
+	if err != nil {
+		t.Fatalf("detail: %v", err)
+	}
+	if res.Source != SourceSteam || res.SourceID != 367520 {
+		t.Fatalf("identity = %+v", res)
+	}
+	if res.Developer != "Team Cherry" || res.Publisher != "Team Cherry Sales" {
+		t.Fatalf("companies = %+v", res)
+	}
+	if len(res.Genres) != 2 || res.Genres[0] != "Action" || res.Genres[1] != "Adventure" {
+		t.Fatalf("genres = %v", res.Genres)
+	}
+	if len(res.Platforms) != 2 || res.Platforms[0] != "Windows" || res.Platforms[1] != "macOS" {
+		t.Fatalf("platforms = %v", res.Platforms)
+	}
+	if res.Released != "2017-02-24" {
+		t.Fatalf("released = %q", res.Released)
+	}
+	if !strings.HasSuffix(res.CoverURL, "/367520/library_600x900.jpg") {
+		t.Fatalf("cover = %q", res.CoverURL)
+	}
+}
+
+func TestSteamDetailRejectsBadPayloads(t *testing.T) {
+	responses := map[string]string{
+		"/app-empty":  `{"1": {"success": true, "data": []}}`,
+		"/app-failed": `{"1": {"success": false}}`,
+		"/app-miss":   `{}`,
+	}
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		body, ok := responses[r.URL.Path]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(body))
+	})
+	base := strings.TrimSuffix(c.steamSearchURL, "/storesearch")
+	for path := range responses {
+		c.steamDetailURL = base + path
+		if _, err := c.Detail(context.Background(), SourceSteam, 1); err == nil {
+			t.Fatalf("%s: expected error", path)
+		}
+	}
+}
+
+func TestDetailRejectsUnknownSource(t *testing.T) {
+	c := New("")
+	if _, err := c.Detail(context.Background(), "igdb", 1); err == nil {
+		t.Fatal("expected unknown source error")
+	}
+	if _, err := c.Detail(context.Background(), SourceSteam, 0); err == nil {
+		t.Fatal("expected invalid id error")
+	}
+}
+
+func TestSearchRetriesAfter429(t *testing.T) {
+	var hits atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if hits.Add(1) == 1 {
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte(`{"items": []}`))
+	})
+	c.tgdbKey = ""
+	if _, err := c.Search(context.Background(), "x"); err != nil {
+		t.Fatalf("search: %v", err)
+	}
+	if hits.Load() != 2 {
+		t.Fatalf("hits = %d", hits.Load())
 	}
 }
 
 func TestSearchRejectsEmptyQuery(t *testing.T) {
-	c := New("cid", "csecret")
+	c := New("")
 	if _, err := c.Search(context.Background(), "  "); err == nil {
 		t.Fatal("expected error for empty query")
-	}
-}
-
-func TestDownloadCoverWritesFileOnceAndValidatesImageID(t *testing.T) {
-	var hits atomic.Int32
-	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
-		hits.Add(1)
-		if r.URL.Path != "/img/co1abc.jpg" {
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Content-Type", "image/jpeg")
-		_, _ = w.Write([]byte("jpegbytes"))
-	})
-	dir := t.TempDir()
-
-	name, err := c.DownloadCover(context.Background(), "co1abc", dir)
-	if err != nil {
-		t.Fatalf("download: %v", err)
-	}
-	if name != "igdb-co1abc.jpg" {
-		t.Errorf("filename = %q", name)
-	}
-	if _, err := c.DownloadCover(context.Background(), "co1abc", dir); err != nil {
-		t.Fatalf("second download: %v", err)
-	}
-	if hits.Load() != 1 {
-		t.Errorf("existing cover should not be fetched again, hits=%d", hits.Load())
-	}
-	if _, err := c.DownloadCover(context.Background(), "../evil", dir); err == nil {
-		t.Error("expected invalid image id error")
-	}
-	if _, err := c.DownloadCover(context.Background(), "", dir); err == nil {
-		t.Error("expected empty image id error")
 	}
 }

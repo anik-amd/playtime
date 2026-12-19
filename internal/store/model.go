@@ -19,18 +19,18 @@ const (
 	StatusCompleted GameStatus = "completed"
 	StatusAbandoned GameStatus = "abandoned"
 	StatusPaused    GameStatus = "paused"
+	StatusWishlist  GameStatus = "wishlist"
 )
 
 type Metadata struct {
-	IGDBID    int64    `json:"igdbId"`
+	Source    string   `json:"source,omitempty"`
+	SourceID  int64    `json:"sourceId,omitempty"`
 	Genres    []string `json:"genres,omitempty"`
 	Platforms []string `json:"platforms,omitempty"`
 	Developer string   `json:"developer,omitempty"`
 	Publisher string   `json:"publisher,omitempty"`
 	Released  string   `json:"released,omitempty"`
-	Summary   string   `json:"summary,omitempty"`
 	CoverFile string   `json:"coverFile,omitempty"`
-	CoverHash string   `json:"coverHash,omitempty"`
 }
 
 type Game struct {

@@ -12,7 +12,8 @@ import (
 	"playtime/internal/tracker"
 )
 
-func trackLoop(st *store.Store, getCfg func() app.Config, setNow func(*server.NowPlaying)) {
+func trackLoop(st *store.Store, getCfg func() app.Config, setNow func(*server.NowPlaying), stop <-chan struct{}, done chan<- struct{}) {
+	defer close(done)
 	var engine *tracker.Engine
 	var sig string
 	for {
@@ -63,7 +64,35 @@ func trackLoop(st *store.Store, getCfg func() app.Config, setNow func(*server.No
 			setNow(nil)
 		}
 
-		time.Sleep(time.Duration(cfg.PollMilliseconds) * time.Millisecond)
+		if !sleepOrStop(stop, time.Duration(cfg.PollMilliseconds)*time.Millisecond) {
+			flushSession(engine, st, setNow)
+			return
+		}
+	}
+}
+
+func flushSession(engine *tracker.Engine, st *store.Store, setNow func(*server.NowPlaying)) {
+	if engine != nil {
+		if closed := engine.ForceClose(time.Now()); closed != nil {
+			seg := closed.Segment()
+			if seg.Seconds > 0 {
+				if err := st.AddSegment(seg); err == nil {
+					autoStatus(st, closed.GameID, closed.Start)
+				}
+			}
+		}
+	}
+	setNow(nil)
+}
+
+func sleepOrStop(stop <-chan struct{}, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-stop:
+		return false
+	case <-timer.C:
+		return true
 	}
 }
 
@@ -103,7 +132,7 @@ func autoStatus(st *store.Store, gameID string, start time.Time) {
 	}
 }
 
-func tooltipLoop(tray *platform.Tray, st *store.Store, getNow func() *server.NowPlaying, getCfg func() app.Config, interval time.Duration) {
+func tooltipLoop(tray *platform.Tray, st *store.Store, getNow func() *server.NowPlaying, getCfg func() app.Config, interval time.Duration, stop <-chan struct{}) {
 	last := ""
 	for {
 		at := time.Now()
@@ -112,7 +141,9 @@ func tooltipLoop(tray *platform.Tray, st *store.Store, getNow func() *server.Now
 			tray.SetTooltip(text)
 			last = text
 		}
-		time.Sleep(interval)
+		if !sleepOrStop(stop, interval) {
+			return
+		}
 	}
 }
 
