@@ -141,13 +141,23 @@ function openDialog(title, bodyHtml, onSubmit, opts) {
   dialogKey = e => { if (e.key === "Escape") closeDialog(); };
   document.addEventListener("keydown", dialogKey);
   const form = bd.querySelector("#dlg-form");
+  const errorBox = document.createElement("div");
+  errorBox.className = "dialog-error";
+  errorBox.setAttribute("role", "alert");
+  errorBox.hidden = true;
+  const actions = form.querySelector(".dialog-actions");
+  if (actions) actions.before(errorBox);
+  else form.querySelector(".dialog-body").appendChild(errorBox);
   form.addEventListener("submit", async e => {
     e.preventDefault();
+    errorBox.hidden = true;
     try {
       await onSubmit(new FormData(form));
       closeDialog();
     } catch (err) {
-      alert(err.message || "Failed");
+      errorBox.innerHTML = `${icon("info", "icon-sm")}<span>${esc(err.message || "Something went wrong")}</span>`;
+      errorBox.hidden = false;
+      errorBox.scrollIntoView({ block: "nearest" });
     }
   });
   const fields = [...form.querySelectorAll("input,textarea,select")];

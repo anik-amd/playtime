@@ -34,25 +34,15 @@ function historyDays(events) {
 
 function timelineItemHtml(e) {
   const time = `<span class="tl-time">${esc(fmtTime(e.at))}${e.kind === "session" ? `<span class="tl-time-dur">${fmtDur(e.seconds)}</span>` : ""}</span>`;
-  if (e.kind === "session") {
-    return `<div class="tl-item">
-      ${time}
-      ${gameThumb(e.gameId, "game-thumb-sm")}
-      <span class="tl-main">
-        <span class="tl-name">${esc(gameName(e.gameId))}</span>
-        <span class="tl-meta">${sourceLabel(e.source)}</span>
-      </span>
-      <button class="btn btn-ghost btn-icon btn-sm" data-edit-session="${esc(e.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>
-    </div>`;
-  }
+  const main = e.kind === "session"
+    ? `<span class="tl-main"><span class="tl-name">${esc(gameName(e.gameId))}</span><span class="tl-meta">${sourceLabel(e.source)}</span></span>`
+    : `<span class="tl-main"><span class="tl-name">${esc(gameName(e.gameId))}</span><span class="tl-preview">${esc(notePreview(e.body))}</span></span>`;
+  const action = e.kind === "session"
+    ? `<button class="btn btn-ghost btn-icon btn-sm" data-edit-session="${esc(e.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>`
+    : `<button class="btn btn-ghost btn-icon btn-sm" data-edit-journal="${esc(e.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>`;
   return `<div class="tl-item">
     ${time}
-    ${gameThumb(e.gameId, "game-thumb-sm")}
-    <span class="tl-main">
-      <span class="tl-name">${esc(gameName(e.gameId))}</span>
-      <span class="tl-preview">${esc(notePreview(e.body))}</span>
-    </span>
-    <button class="btn btn-ghost btn-icon btn-sm" data-edit-journal="${esc(e.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>
+    <div class="tl-item-main">${gameThumb(e.gameId, "game-thumb-sm")}${main}${action}</div>
   </div>`;
 }
 
@@ -63,13 +53,11 @@ function renderTimelineList(container, events) {
     <div class="tl-day">
       <div class="tl-date-col">${esc(shortDay(d.date))}</div>
       <div class="tl-rail"><span class="history-dot${i === 0 ? " now" : ""}"></span>${i < days.length - 1 ? `<span class="history-line"></span>` : ""}</div>
-      <div class="tl-day-body">
-        <div class="tl-day-head">
-          <span class="history-total">Played ${fmtDur(d.seconds)}</span>
-          <span class="history-span">${d.sessions} ${d.sessions === 1 ? "session" : "sessions"}${d.notes ? " · " + d.notes + (d.notes === 1 ? " note" : " notes") : ""}</span>
-        </div>
-        <div class="tl-items">${d.items.map(timelineItemHtml).join("")}</div>
+      <div class="tl-day-head">
+        <span class="history-total">Played ${fmtDur(d.seconds)}</span>
+        <span class="history-span">${d.sessions} ${d.sessions === 1 ? "session" : "sessions"}${d.notes ? " · " + d.notes + (d.notes === 1 ? " note" : " notes") : ""}</span>
       </div>
+      ${d.items.map(timelineItemHtml).join("")}
     </div>`).join("")}</div>`;
   container.querySelectorAll("[data-edit-session]").forEach(b => b.addEventListener("click", () => {
     const seg = S.segments.find(x => x.id === b.dataset.editSession);
