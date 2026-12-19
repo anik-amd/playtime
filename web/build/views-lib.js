@@ -1,5 +1,15 @@
 let libraryFilter = { tab: "playing", q: "", installed: "all", status: "", rating: "", sort: "name", genre: "", platform: "", year: "", developer: "" };
 
+function readLibraryLayout() {
+  try { return localStorage.getItem("pt-library-layout") === "list" ? "list" : "grid"; } catch { return "grid"; }
+}
+
+function saveLibraryLayout(layout) {
+  try { localStorage.setItem("pt-library-layout", layout); } catch {}
+}
+
+let libraryLayout = readLibraryLayout();
+
 const LIB_TABS = [
   ["playing", "Playing"],
   ["played", "Played"],
@@ -48,6 +58,20 @@ function tileHtml(g) {
   </div>`;
 }
 
+function listRowHtml(g) {
+  const status = g.status ? statusTag(g.status) : `<span class="tile-nostatus">No status</span>`;
+  const rating = g.rating ? `<span class="tile-rating star-on">${icon("star", "icon-sm")}<span>${g.rating}</span></span>` : "";
+  const last = g.lastPlayed ? `<span class="row-sub">${icon("clock", "icon-sm")}${esc(fmtDate(g.lastPlayed))}</span>` : "";
+  return `<div class="game-list-row" data-id="${esc(g.id)}" tabindex="0" role="link">
+    ${gameThumb(g.id)}
+    <div class="row-main">
+      <span class="row-name">${esc(g.name)}</span>
+      <span class="row-sub">${status}${rating}${last}${g.installed ? "" : `<span class="tile-missing">${icon("monitor", "icon-sm")}Not installed</span>`}</span>
+    </div>
+    <span class="row-num game-list-time">${fmtDur(g.totalSeconds || 0)}</span>
+  </div>`;
+}
+
 function renderLibrary(view) {
   if (!LIB_TABS.some(t => t[0] === libraryFilter.tab)) libraryFilter.tab = "playing";
   const facets = collectMetaFacets();
@@ -91,8 +115,12 @@ function renderLibrary(view) {
       ${facets.platforms.length ? `<select class="select" id="f-platform" aria-label="Platform">${opts(facets.platforms, "Any platform")}</select>` : ""}
       ${facets.years.length ? `<select class="select" id="f-year" aria-label="Year">${opts(facets.years, "Any year")}</select>` : ""}
       ${facets.developers.length ? `<select class="select" id="f-developer" aria-label="Developer">${opts(facets.developers, "Any developer")}</select>` : ""}
+      <div class="seg layout-seg" id="layout-seg" role="group" aria-label="Layout">
+        <button type="button" data-layout="grid" class="${libraryLayout === "grid" ? "on" : ""}" aria-pressed="${libraryLayout === "grid"}" aria-label="Grid view" title="Grid view">${icon("overview", "icon-sm")}</button>
+        <button type="button" data-layout="list" class="${libraryLayout === "list" ? "on" : ""}" aria-pressed="${libraryLayout === "list"}" aria-label="List view" title="List view">${icon("stack", "icon-sm")}</button>
+      </div>
     </div>
-    <div class="lib-grid" id="lib-grid"></div>`;
+    <div id="lib-grid"></div>`;
 
   const q = view.querySelector("#f-q");
   const inst = view.querySelector("#f-installed");
@@ -148,13 +176,14 @@ function renderLibrary(view) {
       return a.name.localeCompare(b.name);
     });
     const grid = view.querySelector("#lib-grid");
+    grid.className = libraryLayout === "list" ? "game-list" : "lib-grid";
     if (!list.length) {
       grid.innerHTML = counts[f.tab]
         ? emptyHtml("search", "No games match these filters")
         : emptyHtml("library", tabEmptyMessage(f.tab));
       return;
     }
-    grid.innerHTML = list.map(tileHtml).join("");
+    grid.innerHTML = list.map(libraryLayout === "list" ? listRowHtml : tileHtml).join("");
     bindActivate(grid, "[data-id]", t => navTo("#/game/" + t.dataset.id));
   }
 
@@ -173,5 +202,15 @@ function renderLibrary(view) {
     filtersToggle.setAttribute("aria-expanded", open ? "true" : "false");
     filtersToggle.innerHTML = `${icon("settings", "icon-sm")}${open ? "Hide filters" : "Filters"}`;
   });
+  view.querySelectorAll("#layout-seg [data-layout]").forEach(b => b.addEventListener("click", () => {
+    libraryLayout = b.dataset.layout;
+    saveLibraryLayout(libraryLayout);
+    view.querySelectorAll("#layout-seg [data-layout]").forEach(x => {
+      const on = x.dataset.layout === libraryLayout;
+      x.classList.toggle("on", on);
+      x.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    draw();
+  }));
   draw();
 }

@@ -114,6 +114,7 @@ function bindJournalCombo(selection) {
 function openJournalDialog(gameId, existing) {
   const j = existing || {};
   const dateVal = j.datePlayed ? new Date(j.datePlayed).toISOString().slice(0, 10) : localDateKey(new Date());
+  const timeVal = j.datePlayed ? new Date(j.datePlayed).toTimeString().slice(0, 5) : new Date().toTimeString().slice(0, 5);
   const pickGame = !existing;
   const selection = { id: gameId || "" };
   openDialog(existing ? "Edit journal" : "Add journal", `
@@ -137,8 +138,10 @@ function openJournalDialog(gameId, existing) {
         </div>
       </div>
     </div>` : ""}
-    <div class="field"><label>Title</label><input class="input" name="title" value="${esc(j.title || "")}"></div>
-    <div class="field"><label>Date played</label><input class="input" name="datePlayed" type="date" required value="${dateVal}"></div>
+    <div class="grid-2">
+      <div class="field"><label>Date played</label><input class="input" name="datePlayed" type="date" required value="${dateVal}"></div>
+      <div class="field"><label>Time</label><input class="input" name="time" type="time" value="${timeVal}"></div>
+    </div>
     <div class="field"><label>Body</label><textarea class="textarea" name="body" rows="8">${esc(j.body || "")}</textarea></div>
     <div class="dialog-actions">
       <button type="button" class="btn btn-ghost" id="dlg-cancel">${icon("close")}Cancel</button>
@@ -146,10 +149,11 @@ function openJournalDialog(gameId, existing) {
     </div>`, async fd => {
     const target = selection.id;
     if (!target) throw new Error("Choose a game first");
+    const date = String(fd.get("datePlayed"));
+    const time = String(fd.get("time") || "00:00");
     const body = {
       id: j.id || "",
-      title: String(fd.get("title") || ""),
-      datePlayed: new Date(String(fd.get("datePlayed")) + "T12:00:00").toISOString(),
+      datePlayed: new Date(date + "T" + time + ":00").toISOString(),
       body: String(fd.get("body") || ""),
       createdAt: j.createdAt,
     };
@@ -177,9 +181,8 @@ function renderJournal(view) {
     <article class="panel journal-card" data-goto="${esc(j.gameId)}" tabindex="0" role="link">
       <div class="journal-meta">
         <span class="journal-game">${gameThumb(j.gameId, "game-thumb-sm")}${esc(name)}</span>
-        <span class="journal-date">${icon("calendar", "icon-sm")}${esc(fmtDate(j.datePlayed))}</span>
+        <span class="journal-date">${icon("calendar", "icon-sm")}${esc(fmtDate(j.datePlayed))} · ${esc(fmtTime(j.datePlayed))}</span>
       </div>
-      ${j.title ? `<div class="journal-title">${esc(j.title)}</div>` : ""}
       <div class="md-body">${MD.render(j.body || "")}</div>
     </article>`;
   }).join("");

@@ -186,8 +186,7 @@ function renderDetail(view, id) {
   if (!journals.length) jEl.innerHTML = emptyHtml("journal", "No journal entries");
   else jEl.innerHTML = journals.map(j => `
     <div class="journal-entry">
-      <div class="journal-date">${icon("calendar", "icon-sm")}${esc(fmtDate(j.datePlayed))}</div>
-      ${j.title ? `<div class="journal-title">${esc(j.title)}</div>` : ""}
+      <div class="journal-date">${icon("calendar", "icon-sm")}${esc(fmtDate(j.datePlayed))} · ${esc(fmtTime(j.datePlayed))}</div>
       <div class="md-body">${MD.render(j.body || "")}</div>
       <div class="journal-actions">
         <button class="btn btn-ghost btn-sm" data-edit-journal="${esc(j.id)}">${icon("edit", "icon-sm")}Edit</button>
