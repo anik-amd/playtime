@@ -1,10 +1,19 @@
 package main
 
 import (
+	"crypto/sha1"
+	"encoding/hex"
+	"path/filepath"
+	"strings"
 	"sync"
 
 	"playtime/internal/metadata"
 )
+
+func instanceLockName(root string) string {
+	sum := sha1.Sum([]byte(strings.ToLower(filepath.Clean(root))))
+	return `Local\playtime-` + hex.EncodeToString(sum[:])[:12]
+}
 
 type metadataCache struct {
 	mu     sync.Mutex

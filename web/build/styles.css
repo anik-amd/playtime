@@ -150,8 +150,9 @@ h2 { font-size: var(--fs-h2); font-weight: 600; }
 .entry-section-title { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--cds-text-secondary); }
 .entry-section-title .icon { width: 14px; height: 14px; color: var(--accent); }
 .entry-hint { margin-left: auto; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--cds-text-placeholder); }
-.journal-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: var(--gap); align-items: start; }
+.journal-list { display: flex; flex-direction: column; gap: var(--gap); max-width: 860px; }
 .journal-list .journal-card { margin-bottom: 0; }
-#sessions-groups { max-width: 980px; }
+#sessions-groups { max-width: 860px; }
 .combo-trigger:disabled { opacity: 1; cursor: default; }
 .dialog-actions .btn-danger { margin-right: auto; }
+.journal-edit { margin-left: auto; }

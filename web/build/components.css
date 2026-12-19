@@ -219,7 +219,7 @@
 .journal-card { cursor: pointer; transition: border-color var(--t-fast) var(--ease); }
 .journal-card:hover { border-color: var(--cds-border-strong); }
 .journal-card:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
-.journal-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.journal-meta { display: flex; align-items: center; justify-content: flex-start; gap: 10px; margin-bottom: 6px; }
 .journal-game { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-small); font-weight: 500; }
 
 .cal-scroll { overflow-x: auto; padding-bottom: 6px; }

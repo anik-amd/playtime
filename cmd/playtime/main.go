@@ -22,6 +22,7 @@ import (
 
 func main() {
 	dataFlag := flag.String("data", "", "override data folder")
+	configFlag := flag.String("config", "", "override config file")
 	portFlag := flag.Int("port", 0, "override port")
 	versionFlag := flag.Bool("version", false, "print version")
 	autostartFlag := flag.Bool("autostart", false, "started at sign-in")
@@ -33,9 +34,13 @@ func main() {
 		return
 	}
 
-	cfgPath, err := app.LocalConfigPath()
-	if err != nil {
-		log.Fatal(err)
+	cfgPath := *configFlag
+	if cfgPath == "" {
+		p, err := app.LocalConfigPath()
+		if err != nil {
+			log.Fatal(err)
+		}
+		cfgPath = p
 	}
 	cfg, err := app.LoadConfig(cfgPath)
 	if err != nil {
@@ -47,14 +52,6 @@ func main() {
 	addr := fmt.Sprintf("127.0.0.1:%d", cfg.Port)
 	dashboardURL := "http://" + addr
 
-	first, err := platform.AcquireSingleInstance(`Local\playtime-single-instance`)
-	if err == nil && !first {
-		if !*noOpenFlag && !*autostartFlag {
-			_ = platform.OpenURL(dashboardURL)
-		}
-		return
-	}
-
 	override := cfg.DataDir
 	if *dataFlag != "" {
 		override = *dataFlag
@@ -63,6 +60,15 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	first, err := platform.AcquireSingleInstance(instanceLockName(root))
+	if err == nil && !first {
+		if !*noOpenFlag && !*autostartFlag {
+			_ = platform.OpenURL(dashboardURL)
+		}
+		return
+	}
+
 	if err := app.EnsureSyncLayout(root); err != nil {
 		log.Fatal(err)
 	}
@@ -109,9 +115,11 @@ func main() {
 		return live
 	}
 
-	if exe, err := os.Executable(); err == nil {
-		if err := platform.SetAutostart(cfg.Autostart, exe); err != nil {
-			log.Println("autostart:", err)
+	if cfg.Autostart {
+		if exe, err := os.Executable(); err == nil {
+			if err := platform.SetAutostart(true, exe); err != nil {
+				log.Println("autostart:", err)
+			}
 		}
 	}
 

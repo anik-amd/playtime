@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -8,6 +9,20 @@ import (
 	"playtime/internal/store"
 	"playtime/internal/tracker"
 )
+
+func TestInstanceLockNameIsPerDataRoot(t *testing.T) {
+	a := instanceLockName(`C:\Users\anika\Documents\playtime`)
+	b := instanceLockName(`c:\users\anika\documents\playtime\`)
+	if a != b {
+		t.Fatalf("same root should give same lock: %q vs %q", a, b)
+	}
+	if a == instanceLockName(`C:\Users\anika\AppData\Local\Temp\pt-dev`) {
+		t.Fatal("different roots should not share a lock")
+	}
+	if !strings.HasPrefix(a, `Local\playtime-`) || len(a) != len(`Local\playtime-`)+12 {
+		t.Fatalf("unexpected lock name %q", a)
+	}
+}
 
 func TestFlushSessionWritesSegmentAndStatus(t *testing.T) {
 	st, err := store.Open(t.TempDir(), "dev-test")
