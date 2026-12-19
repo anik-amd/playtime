@@ -34,16 +34,17 @@ function historyDays(events) {
 
 function timelineItemHtml(e) {
   const time = `<span class="tl-time">${esc(fmtTime(e.at))}${e.kind === "session" ? `<span class="tl-time-dur">${fmtDur(e.seconds)}</span>` : ""}</span>`;
-  const main = e.kind === "session"
-    ? `<span class="tl-main"><span class="tl-name">${esc(gameName(e.gameId))}</span><span class="tl-meta">${sourceLabel(e.source)}</span></span>`
-    : `<span class="tl-main"><span class="tl-name">${esc(gameName(e.gameId))}</span><span class="tl-preview">${esc(notePreview(e.body))}</span></span>`;
   const action = e.kind === "session"
     ? `<button class="btn btn-ghost btn-icon btn-sm" data-edit-session="${esc(e.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>`
     : `<button class="btn btn-ghost btn-icon btn-sm" data-edit-journal="${esc(e.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>`;
+  const name = `<span class="tl-name">${esc(gameName(e.gameId))}${action}</span>`;
+  const main = e.kind === "session"
+    ? `<span class="tl-main">${name}<span class="tl-meta">${sourceLabel(e.source)}</span></span>`
+    : `<span class="tl-main">${name}<span class="tl-preview">${esc(notePreview(e.body))}</span></span>`;
   return `<div class="tl-item">
     ${time}
     <div class="tl-rail"><span class="history-line"></span></div>
-    <div class="tl-item-main">${gameThumb(e.gameId, "game-thumb-sm")}${main}${action}</div>
+    <div class="tl-item-main">${gameThumb(e.gameId, "game-thumb-sm")}${main}</div>
   </div>`;
 }
 

@@ -54,9 +54,9 @@
 .row-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sep { color: var(--cds-text-placeholder); }
 
-.game-thumb { display: inline-grid; place-items: center; flex: 0 0 auto; width: 48px; height: 48px; border-radius: 9px; overflow: hidden; background: var(--cds-layer-02); color: var(--cds-text-secondary); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+.game-thumb { display: inline-grid; place-items: center; flex: 0 0 auto; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; background: var(--cds-layer-02); color: var(--cds-text-secondary); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
 .game-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.game-thumb-sm { width: 42px; height: 42px; border-radius: 8px; font-size: 11px; }
+.game-thumb-sm { width: 52px; height: 52px; border-radius: 9px; font-size: 12px; }
 .rank {
   display: inline-grid;
   place-items: center;
@@ -220,11 +220,12 @@
 .accent-swatch:hover { transform: scale(1.08); }
 .accent-swatch.on { border-color: var(--cds-text-primary); }
 .accent-swatch:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
-.combo-trigger { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--cds-border-subtle); border-radius: 6px; background: var(--cds-field); color: var(--cds-text-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: border-color var(--t-fast) var(--ease); }
+.combo-trigger { display: flex; align-items: center; gap: 8px; width: 100%; height: auto; min-height: 44px; padding: 6px 10px; border: 1px solid var(--cds-border-subtle); border-radius: 6px; background: var(--cds-field); color: var(--cds-text-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: border-color var(--t-fast) var(--ease); }
 .combo-trigger:hover { border-color: var(--cds-border-strong); }
 .combo-trigger:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: -1px; }
 .combo-trigger > .icon { margin-left: auto; color: var(--cds-text-secondary); }
 .combo-value { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.combo-value .game-thumb { width: 32px; height: 32px; border-radius: 6px; }
 .combo-value .picker-name { flex: 1; }
 .combo-empty { color: var(--cds-text-placeholder); }
 .combo-panel { margin-top: 6px; border: 1px solid var(--cds-border-subtle); border-radius: 10px; overflow: hidden; background: var(--cds-layer-01); animation: dialog-in var(--t-fast) var(--ease) both; }
