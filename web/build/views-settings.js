@@ -1,7 +1,15 @@
 function renderSettings(view) {
   const s = S.settings || {};
+  const accents = [["orange", "Orange"], ["blue", "Blue"], ["mint", "Mint"], ["lavender", "Lavender"], ["peach", "Peach"], ["rose", "Rose"], ["sand", "Sand"], ["sage", "Sage"]];
+  const activeAccent = s.accent || "orange";
   view.innerHTML = `
     ${pageHead("settings", "Settings", "Local configuration")}
+    <div class="panel">
+      <div class="panel-head">${panelTitle("sun", "Appearance")}<span class="sub">Accent color</span></div>
+      <div class="accent-row" id="accent-row">
+        ${accents.map(([value, label]) => `<button type="button" class="accent-swatch ${activeAccent === value ? "on" : ""}" data-accent="${value}" style="--swatch: var(--accent-${value})" aria-label="${label}" title="${label}" aria-pressed="${activeAccent === value}"></button>`).join("")}
+      </div>
+    </div>
     <div class="panel">
       <div class="panel-head">${panelTitle("activity", "Tracking")}</div>
       <div class="grid-2">
@@ -37,6 +45,19 @@ function renderSettings(view) {
       </div>
       <div class="sub" style="margin-top:10px">Games, sessions, and journal entries in one JSON file.</div>
     </div>`;
+
+  view.querySelectorAll(".accent-swatch").forEach(btn => btn.addEventListener("click", async () => {
+    try {
+      const saved = await api("POST", "/api/settings", { ...S.settings, accent: btn.dataset.accent });
+      S.settings = saved;
+      withViewTransition(() => applyAccent(saved.accent));
+      view.querySelectorAll(".accent-swatch").forEach(x => {
+        const on = x.dataset.accent === (saved.accent || "blue");
+        x.classList.toggle("on", on);
+        x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    } catch (err) { alert(err.message); }
+  }));
 
   view.querySelector("#s-save-tracking").addEventListener("click", async () => {
     try {

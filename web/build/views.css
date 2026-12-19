@@ -83,8 +83,8 @@
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: 6px;
-  background: var(--cds-button-primary);
-  color: var(--cds-text-on-color);
+  background: var(--accent);
+  color: #161616;
   cursor: pointer;
   font-family: inherit;
   font-size: 13px;
@@ -93,7 +93,7 @@
   text-decoration: none;
   transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
-.btn:hover { background: var(--cds-button-primary-hover); }
+.btn:hover { background: color-mix(in oklab, var(--accent) 86%, var(--cds-text-primary)); }
 .btn:active { transform: translateY(1px); }
 .btn:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
 .btn .icon { width: 16px; height: 16px; }
@@ -181,12 +181,18 @@
 .status-picker { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; flex-wrap: wrap; }
 .status-options { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .status-options .status-btn { max-width: 160px; transition: max-width var(--t-ui) var(--ease), opacity var(--t-fast) var(--ease), padding var(--t-ui) var(--ease), transform var(--t-ui) var(--ease), background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
-.status-picker:not(:hover):not(.open):not(:focus-within) .status-options .status-btn:not(.on) { max-width: 0; opacity: 0; padding-left: 0; padding-right: 0; overflow: hidden; transform: scale(0.9); pointer-events: none; }
+.status-picker:not(:hover):not(:has(:focus-visible)) .status-options .status-btn:not(.on) { max-width: 0; opacity: 0; padding-left: 0; padding-right: 0; overflow: hidden; transform: scale(0.9); pointer-events: none; }
 .status-picker:hover .status-options .status-btn,
-.status-picker.open .status-options .status-btn,
-.status-picker:focus-within .status-options .status-btn { transition-delay: calc(var(--i, 0) * 26ms); }
+.status-picker:has(:focus-visible) .status-options .status-btn { transition-delay: calc(var(--i, 0) * 26ms); }
 .status-picker .status-btn:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
 .range-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .range-row .input { height: 32px; width: auto; }
 .range-row .sub { margin-top: 0; }
+.accent-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.accent-swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; background: var(--swatch); cursor: pointer; transition: transform var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.accent-swatch:hover { transform: scale(1.08); }
+.accent-swatch.on { border-color: var(--cds-text-primary); }
+.accent-swatch:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
+.journal-game-select { height: auto; padding: 6px 8px; }
 
+.dialog-backdrop, .search-dialog { overscroll-behavior: contain; }

@@ -4,7 +4,7 @@ const ICONS = {
   journal: '<path d="M5 3.5h8.6a1.9 1.9 0 0 1 1.9 1.9V17H7a2 2 0 0 1-2-2V3.5Z"/><path d="M5 15a2 2 0 0 1 2-2h8.5"/><path d="M8.4 7.2h4.2M8.4 10.2h2.8"/>',
   sessions: '<circle cx="10" cy="10.4" r="6.4"/><path d="M10 6.6v3.8l2.6 1.5M8 2.4h4"/>',
   insights: '<path d="M3.5 16.5h13"/><path d="M6.3 16.5v-4.6M10 16.5V6.8M13.7 16.5v-6.6"/>',
-  settings: '<path d="M4 6h3.4M11.4 6H16M4 10h6.4M14.4 10H16M4 14h1.4M9.4 14H16"/><circle cx="9.4" cy="6" r="1.9"/><circle cx="12.4" cy="10" r="1.9"/><circle cx="7.4" cy="14" r="1.9"/>',
+  settings: '<circle cx="10" cy="10" r="6.1"/><circle cx="10" cy="10" r="2.4"/><g fill="currentColor" stroke="none"><rect x="8.9" y="0.7" width="2.2" height="3.6" rx="0.9"/><rect x="8.9" y="15.7" width="2.2" height="3.6" rx="0.9"/><rect x="0.7" y="8.9" width="3.6" height="2.2" rx="0.9"/><rect x="15.7" y="8.9" width="3.6" height="2.2" rx="0.9"/><rect x="8.9" y="0.7" width="2.2" height="3.6" rx="0.9" transform="rotate(45 10 10)"/><rect x="8.9" y="0.7" width="2.2" height="3.6" rx="0.9" transform="rotate(135 10 10)"/><rect x="8.9" y="0.7" width="2.2" height="3.6" rx="0.9" transform="rotate(225 10 10)"/><rect x="8.9" y="0.7" width="2.2" height="3.6" rx="0.9" transform="rotate(315 10 10)"/></g>',
   plus: '<path d="M10 4.4v11.2M4.4 10h11.2"/>',
   play: '<path d="M6.6 4.5v11l9.2-5.5-9.2-5.5Z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M7 4.5v11M13 4.5v11" stroke-width="2.4"/>',

@@ -29,7 +29,7 @@ function metadataResultMeta(r) {
 }
 
 function metadataCoverHtml(r, cls) {
-  const img = r.coverUrl ? `<img src="${esc(r.coverUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";
+  const img = r.coverUrl ? `<img src="${esc("/api/image?url=" + encodeURIComponent(r.coverUrl))}" alt="" loading="lazy">` : "";
   return `<div class="${cls}"><span>${esc(gameInitials(r.name))}</span>${img}</div>`;
 }
 

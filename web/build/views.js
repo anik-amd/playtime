@@ -98,7 +98,8 @@ function coverCardHtml(g, i) {
 function renderOverview(view) {
   const t = totals();
   const st = streak();
-  const series = daySeries(14);
+  const days = [7, 14, 30].includes(renderOverview.days) ? renderOverview.days : 14;
+  const series = daySeries(days);
   const top = [...S.games]
     .map(g => ({ g, secs: g.totalSeconds || 0 }))
     .filter(x => x.secs > 0)
@@ -121,13 +122,15 @@ function renderOverview(view) {
       ${kpi("All time", fmtDur(t.allTime), "", "stack")}
     </div>
     <div class="panel">
-      <div class="panel-head">${panelTitle("insights", "Last 14 days")}<span class="sub">${t.backfill > 0 ? fmtDur(t.backfill) + " backfilled" : "Daily playtime"}</span></div>
+      <div class="panel-head">${panelTitle("library", "Jump back in")}${recentGames.length ? `<a class="panel-link" href="#/library">Library${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
+      ${recentGames.length ? `<div class="cover-strip">${recentGames.map(coverCardHtml).join("")}</div>` : emptyHtml("library", "No games played yet")}
+    </div>
+    <div class="panel">
+      <div class="panel-head">${panelTitle("insights", "Playtime")}<div class="seg" id="overview-seg" role="group" aria-label="Period">
+        ${[7, 14, 30].map(d => `<button type="button" data-days="${d}" class="${d === days ? "on" : ""}" aria-pressed="${d === days}">${d} days</button>`).join("")}
+      </div></div>
       <div id="overview-bars"></div>
     </div>
-    ${recentGames.length ? `<div class="panel">
-      <div class="panel-head">${panelTitle("library", "Jump back in")}<a class="panel-link" href="#/library">Library${icon("chevronRight", "icon-sm")}</a></div>
-      <div class="cover-strip">${recentGames.map(coverCardHtml).join("")}</div>
-    </div>` : ""}
     <div class="grid-2">
       <div class="panel">
         <div class="panel-head">${panelTitle("trophy", "Top games")}${top.length ? `<a class="panel-link" href="#/library">Library${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
@@ -142,6 +145,16 @@ function renderOverview(view) {
   CH.bars(view.querySelector("#overview-bars"), series.map(s => ({
     date: s.date, label: s.date.slice(5), seconds: s.seconds
   })));
+  view.querySelectorAll("#overview-seg button").forEach(b => b.addEventListener("click", () => {
+    renderOverview.days = Number(b.dataset.days);
+    view.querySelectorAll("#overview-seg button").forEach(x => {
+      x.classList.toggle("on", x === b);
+      x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    });
+    CH.bars(view.querySelector("#overview-bars"), daySeries(renderOverview.days).map(s => ({
+      date: s.date, label: s.date.slice(5), seconds: s.seconds
+    })));
+  }));
 
   const topEl = view.querySelector("#top-games");
   if (!top.length) topEl.innerHTML = emptyHtml("trophy", "No sessions yet");

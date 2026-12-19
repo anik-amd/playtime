@@ -50,18 +50,34 @@ func (s *Server) serveIndex(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "missing index", http.StatusInternalServerError)
 		return
 	}
-	html := injectTheme(string(raw), s.opts.Config())
+	page := injectTheme(string(raw), s.opts.Config())
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = w.Write([]byte(html))
+	_, _ = w.Write([]byte(page))
 }
 
-func injectTheme(html string, cfg app.Config) string {
-	attr := ""
+func injectTheme(page string, cfg app.Config) string {
+	attrs := ""
 	switch cfg.Theme {
 	case app.ThemeDark:
-		attr = ` data-theme="dark"`
+		attrs += ` data-theme="dark"`
 	case app.ThemeLight:
-		attr = ` data-theme="light"`
+		attrs += ` data-theme="light"`
 	}
-	return strings.Replace(html, "<html>", "<html"+attr+">", 1)
+	if validAccent(cfg.Accent) {
+		attrs += ` data-accent="` + cfg.Accent + `"`
+	}
+	return strings.Replace(page, "<html>", "<html"+attrs+">", 1)
+}
+
+func validAccent(s string) bool {
+	if s == "" || len(s) > 24 {
+		return false
+	}
+	for _, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' {
+			continue
+		}
+		return false
+	}
+	return true
 }

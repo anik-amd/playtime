@@ -10,6 +10,17 @@ function applyTheme(theme) {
   else html.removeAttribute("data-theme");
 }
 
+function applyAccent(accent) {
+  const html = document.documentElement;
+  if (accent) html.setAttribute("data-accent", accent);
+  else html.removeAttribute("data-accent");
+}
+
+function withViewTransition(update) {
+  if (document.startViewTransition) document.startViewTransition(update);
+  else update();
+}
+
 function syncThemeButton(theme) {
   const btn = document.getElementById("theme-cycle");
   if (!btn) return;
@@ -101,7 +112,7 @@ function initShell() {
     try {
       const saved = await api("POST", "/api/settings", { ...S.settings, theme: next });
       S.settings = saved;
-      applyTheme(saved.theme);
+      withViewTransition(() => applyTheme(saved.theme));
       syncThemeButton(saved.theme);
     } catch (err) { alert(err.message); }
   });

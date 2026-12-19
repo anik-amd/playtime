@@ -24,6 +24,7 @@ type Config struct {
 	Paused           bool     `json:"paused"`
 	Ignore           []string `json:"ignore"`
 	TGDBApiKey       string   `json:"tgdbApiKey"`
+	Accent           string   `json:"accent"`
 	DataDir          string   `json:"dataDir"`
 }
 

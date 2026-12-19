@@ -74,6 +74,7 @@ async function api(method, path, body) {
 async function load() {
   S = await api("GET", "/api/state");
   applyTheme(S.settings.theme);
+  applyAccent(S.settings.accent);
   syncThemeButton(S.settings.theme);
   render();
 }

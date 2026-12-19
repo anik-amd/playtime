@@ -64,6 +64,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/settings", s.handleGetSettings)
 	mux.HandleFunc("POST /api/settings", s.handleSaveSettings)
 	mux.HandleFunc("POST /api/quit", s.handleQuit)
+	mux.HandleFunc("GET /api/image", s.handleImage)
 
 	mux.HandleFunc("/covers/", s.handleCover)
 

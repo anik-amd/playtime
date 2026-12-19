@@ -36,15 +36,34 @@ function openSessionDialog(gameId) {
   if (cancel) cancel.addEventListener("click", closeDialog);
 }
 
+function fillJournalGames(filter, installed, select) {
+  const q = filter.value.trim().toLowerCase();
+  const state = installed.value;
+  const list = S.games
+    .filter(g => !q || g.name.toLowerCase().includes(q))
+    .filter(g => state === "all" || (state === "installed" ? g.installed : !g.installed))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  select.innerHTML = list.length
+    ? list.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("")
+    : `<option value="">No games match</option>`;
+}
+
 function openJournalDialog(gameId, existing) {
   const j = existing || {};
   const dateVal = j.datePlayed ? new Date(j.datePlayed).toISOString().slice(0, 10) : localDateKey(new Date());
   const needsGame = !gameId && !existing;
-  const games = [...S.games].sort((a, b) => a.name.localeCompare(b.name));
   openDialog(existing ? "Edit journal" : "Add journal", `
-    ${needsGame ? `<div class="field"><label for="dlg-journal-game">Game</label><select class="select" name="gameId" id="dlg-journal-game" required>
-      ${games.length ? games.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("") : `<option value="">No games yet</option>`}
-    </select></div>` : ""}
+    ${needsGame ? `<div class="field"><label for="dlg-journal-filter">Game</label>
+      <div class="input-row">
+        <input class="input" id="dlg-journal-filter" placeholder="Search games" autocomplete="off">
+        <select class="select" id="dlg-journal-installed" aria-label="Install state">
+          <option value="all">All</option>
+          <option value="installed">Installed</option>
+          <option value="not">Not installed</option>
+        </select>
+      </div>
+      <select class="select journal-game-select" name="gameId" id="dlg-journal-game" size="6" required></select>
+    </div>` : ""}
     <div class="field"><label>Title</label><input class="input" name="title" value="${esc(j.title || "")}"></div>
     <div class="field"><label>Date played</label><input class="input" name="datePlayed" type="date" required value="${dateVal}"></div>
     <div class="field"><label>Body</label><textarea class="textarea" name="body" rows="8">${esc(j.body || "")}</textarea></div>
@@ -66,6 +85,15 @@ function openJournalDialog(gameId, existing) {
   });
   const cancel = document.getElementById("dlg-cancel");
   if (cancel) cancel.addEventListener("click", closeDialog);
+  const filter = document.getElementById("dlg-journal-filter");
+  const installed = document.getElementById("dlg-journal-installed");
+  const gameSelect = document.getElementById("dlg-journal-game");
+  if (filter && installed && gameSelect) {
+    const fill = () => fillJournalGames(filter, installed, gameSelect);
+    filter.addEventListener("input", fill);
+    installed.addEventListener("change", fill);
+    fill();
+  }
 }
 
 function renderJournal(view) {

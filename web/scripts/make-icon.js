@@ -7,54 +7,34 @@ const SUBS = 4;
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-function mix(a, b, t) {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const INVADER = [
+  "..X.....X..",
+  "...X...X...",
+  "..XXXXXXX..",
+  ".XX.XXX.XX.",
+  "XXXXXXXXXXX",
+  "X.XXXXXXX.X",
+  "X.X.....X.X",
+  "...XX.XX..."
+];
+
+function invaderColor(y) {
+  const t = clamp((y - 48) / 160, 0, 1);
+  return [255, Math.round(196 - t * 70), Math.round(64 - t * 46), 255];
 }
 
-function gradient(x, y) {
-  const t = clamp((x + y - 16) / 480, 0, 1);
-  if (t < 0.5) return mix([17, 146, 232], [15, 98, 254], t / 0.5);
-  return mix([15, 98, 254], [0, 67, 206], (t - 0.5) / 0.5);
-}
-
-function roundRect(x, y, x0, y0, x1, y1, r) {
-  const cx = clamp(x, x0 + r, x1 - r);
-  const cy = clamp(y, y0 + r, y1 - r);
-  const dx = x - cx, dy = y - cy;
-  return dx * dx + dy * dy <= r * r;
-}
-
-function disc(x, y, cx, cy, r) {
-  const dx = x - cx, dy = y - cy;
-  return dx * dx + dy * dy <= r * r;
-}
-
-function ring(x, y, cx, cy, outer, inner) {
-  return disc(x, y, cx, cy, outer) && !disc(x, y, cx, cy, inner);
-}
-
-function hand(x, y) {
-  const ax = 128, ay = 142, bx = 166, by = 100;
-  const dx = bx - ax, dy = by - ay;
-  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-  const px = ax + dx * t, py = ay + dy * t;
-  const ddx = x - px, ddy = y - py;
-  return ddx * ddx + ddy * ddy <= 12 * 12;
-}
-
-function stopwatch(x, y) {
-  return ring(x, y, 128, 142, 82, 52) ||
-    roundRect(x, y, 106, 40, 150, 62, 9) ||
-    roundRect(x, y, 120, 58, 136, 80, 4) ||
-    hand(x, y) ||
-    disc(x, y, 128, 142, 11);
+function invader(x, y) {
+  const cell = 20;
+  const x0 = (256 - 11 * cell) / 2, y0 = (256 - 8 * cell) / 2;
+  const col = Math.floor((x - x0) / cell);
+  const row = Math.floor((y - y0) / cell);
+  if (row < 0 || row >= INVADER.length || col < 0 || col >= 11) return false;
+  return INVADER[row][col] === "X";
 }
 
 function sample(x, y) {
-  if (!roundRect(x, y, 8, 8, 248, 248, 56)) return [0, 0, 0, 0];
-  const bg = gradient(x, y);
-  if (stopwatch(x, y)) return [255, 255, 255, 255];
-  return [bg[0], bg[1], bg[2], 255];
+  if (invader(x, y)) return invaderColor(y);
+  return [0, 0, 0, 0];
 }
 
 function render(size) {

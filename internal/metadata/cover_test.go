@@ -23,12 +23,12 @@ func TestValidCoverURL(t *testing.T) {
 		"file:///c:/x.jpg",
 	}
 	for _, raw := range good {
-		if !validCoverURL(raw) {
+		if !ValidCoverURL(raw) {
 			t.Errorf("expected valid: %s", raw)
 		}
 	}
 	for _, raw := range bad {
-		if validCoverURL(raw) {
+		if ValidCoverURL(raw) {
 			t.Errorf("expected invalid: %s", raw)
 		}
 	}

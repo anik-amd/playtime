@@ -15,7 +15,7 @@ import (
 
 var coverHosts = []string{"steamstatic.com", "thegamesdb.net"}
 
-func validCoverURL(raw string) bool {
+func ValidCoverURL(raw string) bool {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.Host == "" {
 		return false
@@ -35,7 +35,7 @@ func coverFileName(coverURL string) string {
 }
 
 func (c *Client) DownloadCover(ctx context.Context, coverURL, dir string) (string, error) {
-	if !validCoverURL(coverURL) {
+	if !ValidCoverURL(coverURL) {
 		return "", errors.New("invalid cover url")
 	}
 	return c.downloadCover(ctx, coverURL, dir)

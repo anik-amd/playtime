@@ -68,6 +68,7 @@ function renderLibrary(view) {
     ${tabsHtml}
     <div class="filters">
       <div class="search-box">${icon("search")}<input class="input" id="f-q" placeholder="Search games" value="${esc(stored.q)}" aria-label="Search games"></div>
+      <button type="button" class="btn btn-ghost filters-toggle" id="filters-toggle" aria-expanded="false">${icon("settings", "icon-sm")}Filters</button>
       <select class="select" id="f-installed" aria-label="Install state">
         <option value="all">All</option>
         <option value="installed">Installed</option>
@@ -165,6 +166,12 @@ function renderLibrary(view) {
   [q, inst, stat, rate, sort, genre, platform, year, developer].forEach(el => {
     if (!el) return;
     el.addEventListener(el === q ? "input" : "change", draw);
+  });
+  const filtersToggle = view.querySelector("#filters-toggle");
+  if (filtersToggle) filtersToggle.addEventListener("click", () => {
+    const open = view.querySelector(".filters").classList.toggle("open");
+    filtersToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    filtersToggle.innerHTML = `${icon("settings", "icon-sm")}${open ? "Hide filters" : "Filters"}`;
   });
   draw();
 }

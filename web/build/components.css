@@ -34,6 +34,7 @@
 .search-box .input { padding-left: 32px; min-width: 220px; }
 .filters-note { flex-basis: 100%; display: flex; align-items: center; gap: 6px; color: var(--cds-text-secondary); font-size: var(--fs-small); }
 .filters-note .icon { width: 14px; height: 14px; }
+.filters-toggle { display: none; }
 
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: var(--gap); }
 .lib-grid .empty { grid-column: 1 / -1; background: var(--cds-layer-01); border: 1px dashed var(--cds-border-subtle); border-radius: var(--radius); padding: 48px 0; }
@@ -98,7 +99,7 @@
 .status-btn.on { background: var(--cds-layer-selected-inverse, #161616); color: var(--cds-text-inverse, #ffffff); font-weight: 500; }
 .status-btn:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
 
-.seg { display: inline-flex; background: var(--cds-layer-02); border: 1px solid var(--cds-border-subtle); border-radius: 8px; padding: 3px; gap: 2px; }
+.seg { display: inline-flex; flex-wrap: wrap; background: var(--cds-layer-02); border: 1px solid var(--cds-border-subtle); border-radius: 8px; padding: 3px; gap: 2px; }
 .seg button {
   display: inline-flex;
   align-items: center;

@@ -6,7 +6,7 @@
   flex-direction: column;
   padding: 22px 12px 16px;
   background: var(--side-bg);
-  color: #f4f4f4;
+  color: var(--side-text);
   border-right: 1px solid var(--side-border);
   overflow: hidden;
 }
@@ -16,7 +16,7 @@
 .brand-link { display: flex; align-items: center; gap: 11px; min-width: 0; text-decoration: none; border-radius: 8px; }
 .brand-logo { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; }
 .brand-logo svg { display: block; border-radius: 9px; }
-.brand-name { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; color: #ffffff; }
+.brand-name { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; color: var(--side-text-strong); }
 .collapse-btn {
   display: grid;
   place-items: center;
@@ -30,7 +30,7 @@
   cursor: pointer;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
-.collapse-btn:hover { background: var(--side-hover); color: #ffffff; }
+.collapse-btn:hover { background: var(--side-hover); color: var(--side-text-strong); }
 .collapse-btn .icon { transition: transform var(--t-ui) var(--ease); }
 
 .nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
@@ -48,8 +48,8 @@
   white-space: nowrap;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
-.nav a:hover { background: var(--side-hover); color: #ffffff; }
-.nav a.active { background: var(--side-active); color: #ffffff; }
+.nav a:hover { background: var(--side-hover); color: var(--side-text-strong); }
+.nav a.active { background: var(--side-active); color: var(--side-text-strong); }
 .nav a.active .icon { color: var(--side-accent); }
 .nav a.active::before {
   content: "";
@@ -78,11 +78,11 @@
   text-decoration: none;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
-.foot-btn:hover { background: var(--side-hover); color: #ffffff; }
+.foot-btn:hover { background: var(--side-hover); color: var(--side-text-strong); }
 .foot-btn.active { background: var(--side-active); color: var(--side-accent); }
 .foot-btn:focus-visible { outline: 2px solid var(--side-accent); outline-offset: 1px; }
 .foot-btn .icon { width: 17px; height: 17px; }
-.foot-quit:hover { background: color-mix(in oklab, #da1e28 24%, transparent); color: #ff8389; }
+.foot-quit:hover { background: color-mix(in oklab, #da1e28 18%, transparent); color: var(--cds-text-error); }
 
 .shell.collapsed .sidebar { padding: 22px 10px 16px; }
 .shell.collapsed .brand { flex-direction: column; gap: 10px; padding: 0 0 20px; }
@@ -177,3 +177,4 @@
 .menu-toggle:hover { background: var(--cds-layer-hover); border-color: var(--cds-border-strong); }
 .menu-toggle:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
 .menu-backdrop { display: none; }
+.sidebar { overscroll-behavior: contain; }

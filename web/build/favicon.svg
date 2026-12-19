@@ -1,15 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
   <defs>
-    <linearGradient id="g" x1="8" y1="8" x2="248" y2="248" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1192e8"/>
-      <stop offset=".5" stop-color="#0f62fe"/>
-      <stop offset="1" stop-color="#0043ce"/>
+    <linearGradient id="fire" x1="0" y1="48" x2="0" y2="208" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc440"/>
+      <stop offset="1" stop-color="#ff7e12"/>
     </linearGradient>
   </defs>
-  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#g)"/>
-  <circle cx="128" cy="142" r="67" fill="none" stroke="#fff" stroke-width="30"/>
-  <rect x="106" y="40" width="44" height="22" rx="9" fill="#fff"/>
-  <rect x="120" y="58" width="16" height="22" rx="4" fill="#fff"/>
-  <path d="M128 142 L166 100" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
-  <circle cx="128" cy="142" r="11" fill="#fff"/>
+  <g fill="url(#fire)">
+    <rect x="58" y="48" width="20" height="20"/>
+    <rect x="178" y="48" width="20" height="20"/>
+    <rect x="78" y="68" width="20" height="20"/>
+    <rect x="158" y="68" width="20" height="20"/>
+    <rect x="58" y="88" width="140" height="20"/>
+    <rect x="38" y="108" width="40" height="20"/>
+    <rect x="98" y="108" width="60" height="20"/>
+    <rect x="178" y="108" width="40" height="20"/>
+    <rect x="18" y="128" width="220" height="20"/>
+    <rect x="18" y="148" width="20" height="20"/>
+    <rect x="58" y="148" width="140" height="20"/>
+    <rect x="218" y="148" width="20" height="20"/>
+    <rect x="18" y="168" width="20" height="20"/>
+    <rect x="58" y="168" width="20" height="20"/>
+    <rect x="178" y="168" width="20" height="20"/>
+    <rect x="218" y="168" width="20" height="20"/>
+    <rect x="78" y="188" width="40" height="20"/>
+    <rect x="138" y="188" width="40" height="20"/>
+  </g>
 </svg>

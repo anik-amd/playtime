@@ -4,7 +4,16 @@ function metaChipHtml(iconName, text) {
 
 let detailTab = "stats";
 let detailTabGame = "";
-let statusPickerOpen = false;
+
+function applyStatusUi(view, status) {
+  view.querySelectorAll(".status-options [data-status]").forEach(b => {
+    const on = b.dataset.status === status;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const holder = view.querySelector("#detail-status-tag");
+  if (holder) holder.innerHTML = statusTag(status);
+}
 
 function renderDetail(view, id) {
   const g = gameById(id);
@@ -15,7 +24,6 @@ function renderDetail(view, id) {
   if (detailTabGame !== id) {
     detailTab = "stats";
     detailTabGame = id;
-    statusPickerOpen = false;
   }
   const tab = detailTab === "journal" ? "journal" : "stats";
   const segs = S.segments.filter(s => s.gameId === id).sort((a, b) => new Date(b.start) - new Date(a.start));
@@ -38,9 +46,8 @@ function renderDetail(view, id) {
 
   const statusIcons = { playing: "play", completed: "check", paused: "pause", abandoned: "close", wishlist: "bookmark" };
   const statusOrder = ["playing", "completed", "paused", "abandoned", "wishlist"];
-  const statusOpen = statusPickerOpen || !g.status;
   const statusBtns = statusOrder.map((s, i) => `<button type="button" class="status-btn ${g.status === s ? "on" : ""}" style="--i:${i}" data-status="${s}" aria-pressed="${g.status === s}">${icon(statusIcons[s], "icon-sm")}${statusLabel(s)}</button>`).join("");
-  const statusPicker = `<div class="status-picker${statusOpen ? " open" : ""}" id="status-picker"><div class="status-options">${statusBtns}</div></div>`;
+  const statusPicker = `<div class="status-picker" id="status-picker"><div class="status-options">${statusBtns}</div></div>`;
 
   const daily = daySeries(30).map(s => ({ date: s.date, label: s.date.slice(5), seconds: 0 }));
   const dmap = {}; daily.forEach(d => dmap[d.date] = d);
@@ -57,7 +64,7 @@ function renderDetail(view, id) {
     <div class="detail-head">
       <div class="detail-cover">${cover}</div>
       <div class="detail-info">
-        <div class="detail-title"><h1>${esc(g.name)}</h1>${statusTag(g.status)}</div>
+        <div class="detail-title"><h1>${esc(g.name)}</h1><span id="detail-status-tag">${statusTag(g.status)}</span></div>
         ${metaChips.length ? `<div class="meta-chips">${metaChips.join("")}</div>` : ""}
         ${meta.description ? `<p class="detail-desc">${esc(meta.description)}</p>` : ""}
         ${sourceLine}
@@ -126,17 +133,21 @@ function renderDetail(view, id) {
   }));
   view.querySelectorAll("[data-status]").forEach(b => b.addEventListener("click", async () => {
     const s = b.dataset.status;
-    if (g.status === s) {
-      statusPickerOpen = !statusPickerOpen;
-      const picker = document.getElementById("status-picker");
-      if (picker) picker.classList.toggle("open", statusPickerOpen);
-      return;
-    }
-    statusPickerOpen = true;
+    if (g.status === s) return;
+    const previous = g.status;
+    g.status = s;
     const body = { ...g, status: s };
     if ((s === "completed" || s === "abandoned") && !g.endedAt) body.endedAt = new Date().toISOString();
-    await api("POST", "/api/games", body);
-    await load();
+    applyStatusUi(view, g.status);
+    try {
+      const saved = await api("POST", "/api/games", body);
+      g.status = saved.status;
+      if (saved.endedAt) g.endedAt = saved.endedAt;
+    } catch (err) {
+      g.status = previous;
+      applyStatusUi(view, g.status);
+      alert(err.message);
+    }
   }));
   view.querySelector("#edit-btn").addEventListener("click", () => openGameDialog(g));
   view.querySelector("#add-session-btn").addEventListener("click", () => openSessionDialog(g.id));
@@ -183,9 +194,11 @@ function renderDetail(view, id) {
         <button class="btn btn-ghost btn-sm btn-danger" data-del-journal="${esc(j.id)}">${icon("trash", "icon-sm")}Delete</button>
       </div>
     </div>`).join("");
-  jEl.querySelectorAll("[data-del-journal]").forEach(b => b.addEventListener("click", async () => {
-    await api("DELETE", "/api/journal/" + b.dataset.delJournal);
-    await load();
+  jEl.querySelectorAll("[data-del-journal]").forEach(b => b.addEventListener("click", () => {
+    confirmDialog("Delete journal entry", "This entry will be removed. This can't be undone.", "Delete", async () => {
+      await api("DELETE", "/api/journal/" + b.dataset.delJournal);
+      await load();
+    });
   }));
   jEl.querySelectorAll("[data-edit-journal]").forEach(b => b.addEventListener("click", () => {
     const j = journals.find(x => x.id === b.dataset.editJournal);

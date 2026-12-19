@@ -106,12 +106,26 @@ function renderInsights(view) {
   const activeDays = new Set(segs.map(s => dayKey(s.start))).size;
   const avgActive = activeDays ? Math.round(total / activeDays) : 0;
   const monthly = monthlySeries(segs, 12);
+  const lastByGame = {};
+  segs.forEach(s => {
+    const at = new Date(s.start).getTime();
+    if (!lastByGame[s.gameId] || at > lastByGame[s.gameId]) lastByGame[s.gameId] = at;
+  });
+  const recentGames = Object.keys(lastByGame)
+    .sort((a, b) => lastByGame[b] - lastByGame[a])
+    .slice(0, 6)
+    .map(gameById)
+    .filter(Boolean);
 
   view.innerHTML = `
     ${pageHead("insights", "Insights", total > 0 ? fmtDur(total) + " · " + rangeLabel(range) : "No data", periodPickerHtml(range))}
     <div class="panel insight-panel">
       <div class="insight-list">${lines.map(l => `<div class="insight">${icon(l.icon)}<span>${esc(l.text)}</span></div>`).join("")}</div>
     </div>
+    ${recentGames.length ? `<div class="panel">
+      <div class="panel-head">${panelTitle("library", "Jump back in")}<a class="panel-link" href="#/library">Library${icon("chevronRight", "icon-sm")}</a></div>
+      <div class="cover-strip">${recentGames.map(coverCardHtml).join("")}</div>
+    </div>` : ""}
     <div class="panel">
       <div class="panel-head">${panelTitle("calendar", "Playtime calendar")}<span class="sub">${fmtDur(calTotal)} in the last year</span></div>
       <div id="insights-calendar"></div>

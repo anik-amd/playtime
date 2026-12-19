@@ -239,5 +239,6 @@ func publicSettings(c app.Config) map[string]any {
 		"paused":           c.Paused,
 		"dataDir":          c.DataDir,
 		"tgdbConfigured":   c.TGDBApiKey != "",
+		"accent":           c.Accent,
 	}
 }
