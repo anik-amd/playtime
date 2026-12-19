@@ -44,10 +44,11 @@ type menuItem struct {
 }
 
 type menuState struct {
-	hwnd  uintptr
-	items []menuItem
-	hover int
-	tray  *Tray
+	hwnd    uintptr
+	items   []menuItem
+	hover   int
+	tray    *Tray
+	closing bool
 }
 
 var (
@@ -125,6 +126,10 @@ func hideMenu() {
 }
 
 func closeMenu(hwnd uintptr, action int) {
+	if menu.closing {
+		return
+	}
+	menu.closing = true
 	procShowWindow.Call(hwnd, swHide)
 	procPostMessageW.Call(hwnd, wmMenuDone, uintptr(action), 0)
 }
@@ -173,6 +178,7 @@ func (t *Tray) showMenu(owner uintptr) {
 	}
 	menu.tray = t
 	menu.hover = -1
+	menu.closing = false
 	w, h := menuSize()
 	var pt point
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
