@@ -84,11 +84,15 @@ function renderLibrary(view) {
   const opts = (list, label) => `<option value="">${label}</option>` + list.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
   const stored = libraryFilter;
   const sub = `${S.games.length} ${S.games.length === 1 ? "game" : "games"} · ${installedCount} installed`;
+  const layoutSeg = `<div class="seg layout-seg" id="layout-seg" role="group" aria-label="Layout">
+    <button type="button" data-layout="grid" class="${libraryLayout === "grid" ? "on" : ""}" aria-pressed="${libraryLayout === "grid"}" aria-label="Grid view" title="Grid view">${icon("overview", "icon-sm")}</button>
+    <button type="button" data-layout="list" class="${libraryLayout === "list" ? "on" : ""}" aria-pressed="${libraryLayout === "list"}" aria-label="List view" title="List view">${icon("stack", "icon-sm")}</button>
+  </div>`;
   const tabsHtml = `<div class="lib-tabs" role="tablist" aria-label="Library">
     ${LIB_TABS.map(([value, label]) => `<button type="button" class="lib-tab ${tab === value ? "on" : ""}" role="tab" aria-selected="${tab === value}" data-tab="${value}">${esc(label)}<span class="lib-tab-count">${counts[value]}</span></button>`).join("")}
   </div>`;
   view.innerHTML = `
-    ${pageHead("library", "Library", sub)}
+    ${pageHead("library", "Library", sub, layoutSeg)}
     ${tabsHtml}
     <div class="filters">
       <div class="search-box">${icon("search")}<input class="input" id="f-q" placeholder="Search games" value="${esc(stored.q)}" aria-label="Search games"></div>
@@ -115,10 +119,6 @@ function renderLibrary(view) {
       ${facets.platforms.length ? `<select class="select" id="f-platform" aria-label="Platform">${opts(facets.platforms, "Any platform")}</select>` : ""}
       ${facets.years.length ? `<select class="select" id="f-year" aria-label="Year">${opts(facets.years, "Any year")}</select>` : ""}
       ${facets.developers.length ? `<select class="select" id="f-developer" aria-label="Developer">${opts(facets.developers, "Any developer")}</select>` : ""}
-      <div class="seg layout-seg" id="layout-seg" role="group" aria-label="Layout">
-        <button type="button" data-layout="grid" class="${libraryLayout === "grid" ? "on" : ""}" aria-pressed="${libraryLayout === "grid"}" aria-label="Grid view" title="Grid view">${icon("overview", "icon-sm")}</button>
-        <button type="button" data-layout="list" class="${libraryLayout === "list" ? "on" : ""}" aria-pressed="${libraryLayout === "list"}" aria-label="List view" title="List view">${icon("stack", "icon-sm")}</button>
-      </div>
     </div>
     <div id="lib-grid"></div>`;
 

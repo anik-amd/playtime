@@ -35,7 +35,7 @@
 .filters-note { flex-basis: 100%; display: flex; align-items: center; gap: 6px; color: var(--cds-text-secondary); font-size: var(--fs-small); }
 .filters-note .icon { width: 14px; height: 14px; }
 .filters-toggle { display: none; }
-.layout-seg { margin-left: auto; }
+.filters .filters-toggle { display: none; }
 .layout-seg button { height: 30px; padding: 0 8px; }
 .game-list { display: flex; flex-direction: column; gap: 2px; }
 .game-list-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; cursor: pointer; transition: background var(--t-fast) var(--ease); }

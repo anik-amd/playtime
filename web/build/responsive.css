@@ -1,5 +1,6 @@
 @media (max-width: 900px) {
   .filters-toggle { display: inline-flex; }
+  .filters .filters-toggle { display: inline-flex; }
   .filters:not(.open) .select { display: none; }
   .shell, .shell.collapsed { grid-template-columns: 1fr; }
   .menu-toggle { display: inline-grid; }
