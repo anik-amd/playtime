@@ -25,7 +25,7 @@ function renderDetail(view, id) {
     detailTab = "stats";
     detailTabGame = id;
   }
-  const tab = detailTab === "journal" ? "journal" : "stats";
+  const tab = detailTab === "timeline" ? "timeline" : "stats";
   const segs = S.segments.filter(s => s.gameId === id).sort((a, b) => new Date(b.start) - new Date(a.start));
   const journals = S.journals.filter(j => j.gameId === id).sort((a, b) => new Date(b.datePlayed) - new Date(a.datePlayed));
   const total = segs.reduce((a, s) => a + s.seconds, 0);
@@ -89,7 +89,7 @@ function renderDetail(view, id) {
 
   const tabsHtml = `<div class="detail-tabs" role="tablist" aria-label="Game">
     <button type="button" class="detail-tab ${tab === "stats" ? "on" : ""}" role="tab" aria-selected="${tab === "stats"}" data-detail-tab="stats">${icon("insights", "icon-sm")}Stats</button>
-    <button type="button" class="detail-tab ${tab === "journal" ? "on" : ""}" role="tab" aria-selected="${tab === "journal"}" data-detail-tab="journal">${icon("journal", "icon-sm")}Journal<span class="lib-tab-count">${journals.length}</span></button>
+    <button type="button" class="detail-tab ${tab === "timeline" ? "on" : ""}" role="tab" aria-selected="${tab === "timeline"}" data-detail-tab="timeline">${icon("sessions", "icon-sm")}Timeline<span class="lib-tab-count">${segs.length + journals.length}</span></button>
   </div>`;
 
   const statsHtml = `
@@ -108,17 +108,13 @@ function renderDetail(view, id) {
       <div id="detail-sessions"></div>
     </div>`;
 
-  const journalHtml = `
-    <div class="panel">
-      <div class="panel-head">${panelTitle("journal", "Journal")}<span class="sub">${journals.length} ${journals.length === 1 ? "entry" : "entries"}</span></div>
-      <div id="detail-journal"></div>
-    </div>`;
+  const timelineHtml = `<div id="detail-timeline"></div>`;
 
   view.innerHTML = `
     <a class="back-link" href="#/library">${icon("arrowLeft", "icon-sm")}Library</a>
     ${headerHtml}
     ${tabsHtml}
-    ${tab === "stats" ? statsHtml : journalHtml}`;
+    ${tab === "stats" ? statsHtml : timelineHtml}`;
 
   view.querySelectorAll("[data-detail-tab]").forEach(b => b.addEventListener("click", () => {
     detailTab = b.dataset.detailTab;
@@ -167,7 +163,7 @@ function renderDetail(view, id) {
         </div>
         <div class="row-end">
           <span class="row-num">${fmtDur(s.seconds)}</span>
-          <button class="btn btn-ghost btn-icon btn-sm" data-edit-session="${esc(s.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>
+          <button class="btn btn-ghost btn-icon btn-sm row-action" data-edit-session="${esc(s.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>
         </div>
       </div>`).join("");
     sEl.querySelectorAll("[data-edit-session]").forEach(b => b.addEventListener("click", () => {
@@ -177,18 +173,5 @@ function renderDetail(view, id) {
     return;
   }
 
-  const jEl = view.querySelector("#detail-journal");
-  if (!journals.length) jEl.innerHTML = emptyHtml("journal", "No journal entries");
-  else jEl.innerHTML = journals.map(j => `
-    <div class="journal-entry">
-      <div class="journal-date">${icon("calendar", "icon-sm")}${esc(fmtDate(j.datePlayed))} · ${esc(fmtTime(j.datePlayed))}</div>
-      <div class="md-body">${MD.render(j.body || "")}</div>
-      <div class="journal-actions">
-        <button class="btn btn-ghost btn-icon btn-sm" data-edit-journal="${esc(j.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>
-      </div>
-    </div>`).join("");
-  jEl.querySelectorAll("[data-edit-journal]").forEach(b => b.addEventListener("click", () => {
-    const j = journals.find(x => x.id === b.dataset.editJournal);
-    openEntryDialog(g.id, { journal: j });
-  }));
+  renderTimelineList(view.querySelector("#detail-timeline"), historyEvents().filter(e => e.gameId === id));
 }

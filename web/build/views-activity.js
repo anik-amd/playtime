@@ -1,6 +1,3 @@
-let historyTab = "timeline";
-let historyQuery = "";
-
 function shortDay(key) {
   const today = new Date();
   const yesterday = new Date();
@@ -10,119 +7,79 @@ function shortDay(key) {
   return new Date(key + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-function historyDays(segs) {
-  const byDay = {};
-  segs.forEach(s => {
-    const k = dayKey(s.start);
-    const d = byDay[k] || (byDay[k] = { date: k, seconds: 0, count: 0, first: s.start, last: s.start });
-    d.seconds += s.seconds;
-    d.count++;
-    if (new Date(s.start) < new Date(d.first)) d.first = s.start;
-    if (new Date(s.start) > new Date(d.last)) d.last = s.start;
+function historyEvents() {
+  const events = [];
+  S.segments.forEach(s => events.push({ kind: "session", at: s.start, id: s.id, gameId: s.gameId, seconds: s.seconds }));
+  S.journals.forEach(j => events.push({ kind: "journal", at: j.datePlayed, id: j.id, gameId: j.gameId, body: j.body || "" }));
+  return events.sort((a, b) => new Date(b.at) - new Date(a.at));
+}
+
+function historyDays(events) {
+  const map = {};
+  events.forEach(e => {
+    const k = dayKey(e.at);
+    const d = map[k] || (map[k] = { date: k, seconds: 0, sessions: 0, notes: 0, items: [] });
+    d.items.push(e);
+    if (e.kind === "session") { d.seconds += e.seconds; d.sessions++; } else d.notes++;
   });
-  return Object.values(byDay).sort((a, b) => b.date.localeCompare(a.date));
+  return Object.values(map).sort((a, b) => b.date.localeCompare(a.date));
 }
 
-function historyRail(i, count, extra) {
-  return `<div class="history-rail"><span class="history-dot${i === 0 ? " now" : ""}"></span>${i < count - 1 ? `<span class="history-line"></span>` : ""}${extra || ""}</div>`;
-}
-
-function timelineHtml(segs) {
-  const days = historyDays(segs);
-  if (!days.length) return emptyHtml("sessions", "No sessions yet");
-  const max = Math.max.apply(null, days.map(d => d.seconds));
-  const first = days[days.length - 1].date;
-  return `<div class="history-list">${days.map((d, i) => {
-    const badges = [];
-    if (d.seconds === max && days.length > 1) badges.push(`<span class="tag st-completed">Longest day</span>`);
-    if (d.date === first) badges.push(`<span class="tag">First played</span>`);
-    return `<div class="history-row">
-      <div class="history-date">${esc(shortDay(d.date))}<span class="history-sub">${d.count} ${d.count === 1 ? "session" : "sessions"}</span></div>
-      ${historyRail(i, days.length)}
-      <div class="history-body">
-        <div class="history-main"><span class="history-total">Played ${fmtDur(d.seconds)}</span>${badges.join("")}<span class="history-span">${esc(fmtTime(d.first))} – ${esc(fmtTime(d.last))}</span></div>
-      </div>
+function timelineItemHtml(e) {
+  if (e.kind === "session") {
+    return `<div class="tl-item">
+      <span class="tl-time">${esc(fmtTime(e.at))}</span>
+      ${gameThumb(e.gameId, "game-thumb-sm")}
+      <span class="tl-text">${esc(gameName(e.gameId))}</span>
+      <span class="tl-dur">${fmtDur(e.seconds)}</span>
+      <button class="btn btn-ghost btn-icon btn-sm" data-edit-session="${esc(e.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>
     </div>`;
-  }).join("")}</div>`;
+  }
+  return `<div class="tl-item">
+    <span class="tl-time">${esc(fmtTime(e.at))}</span>
+    ${gameThumb(e.gameId, "game-thumb-sm")}
+    <div class="tl-text tl-note"><span class="tl-game">${esc(gameName(e.gameId))}</span><div class="md-body">${MD.render(e.body)}</div></div>
+    <button class="btn btn-ghost btn-icon btn-sm" data-edit-journal="${esc(e.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>
+  </div>`;
 }
 
-function renderSessionsTab(body, segs) {
-  if (!segs.length) { body.innerHTML = emptyHtml("sessions", "No sessions yet"); return; }
-  body.innerHTML = `<div class="history-entries">${segs.map(s => `
-    <div class="history-entry">
-      ${gameThumb(s.gameId, "game-thumb-sm")}
-      <div class="history-entry-main">
-        <span class="history-name">${esc(gameName(s.gameId))}</span>
-        <span class="history-when">${esc(fmtDateTime(s.start))} · ${sourceLabel(s.source)}</span>
+function renderTimelineList(container, events) {
+  const days = historyDays(events);
+  if (!days.length) { container.innerHTML = emptyHtml("sessions", "No activity yet"); return; }
+  container.innerHTML = `<div class="tl">${days.map((d, i) => `
+    <div class="tl-day">
+      <div class="tl-rail"><span class="history-dot${i === 0 ? " now" : ""}"></span>${i < days.length - 1 ? `<span class="history-line"></span>` : ""}</div>
+      <div class="tl-day-body">
+        <div class="tl-day-head">
+          <span class="tl-date">${esc(shortDay(d.date))}</span>
+          <span class="history-total">Played ${fmtDur(d.seconds)}</span>
+          <span class="history-span">${d.sessions} ${d.sessions === 1 ? "session" : "sessions"}${d.notes ? " · " + d.notes + (d.notes === 1 ? " note" : " notes") : ""}</span>
+        </div>
+        <div class="tl-items">${d.items.map(timelineItemHtml).join("")}</div>
       </div>
-      <span class="history-dur">${fmtDur(s.seconds)}</span>
-      <button class="btn btn-ghost btn-icon btn-sm" data-edit="${esc(s.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>
     </div>`).join("")}</div>`;
-  body.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => {
-    const seg = segs.find(x => x.id === b.dataset.edit);
+  container.querySelectorAll("[data-edit-session]").forEach(b => b.addEventListener("click", () => {
+    const seg = S.segments.find(x => x.id === b.dataset.editSession);
     if (seg) openEntryDialog(seg.gameId, { session: seg });
   }));
-}
-
-function renderJournalTab(body, journals) {
-  body.innerHTML = `<div class="journal-tools">
-    <div class="search-box">${icon("search")}<input class="input" id="journal-q" placeholder="Search notes" value="${esc(historyQuery)}" aria-label="Search notes"></div>
-  </div>
-  <div class="history-list" id="journal-list"></div>`;
-  const q = body.querySelector("#journal-q");
-  const draw = () => {
-    const needle = historyQuery.trim().toLowerCase();
-    const list = journals.filter(j => !needle || (j.body || "").toLowerCase().includes(needle) || gameName(j.gameId).toLowerCase().includes(needle));
-    const el = body.querySelector("#journal-list");
-    if (!list.length) {
-      el.innerHTML = emptyHtml("journal", needle ? "No notes match" : "No journal entries");
-      return;
-    }
-    el.innerHTML = list.map((j, i) => `<div class="history-row journal-row">
-      <div class="history-date">${esc(shortDay(dayKey(j.datePlayed)))}<span class="history-sub">${esc(fmtTime(j.datePlayed))}</span></div>
-      ${historyRail(i, list.length)}
-      <div class="history-body">
-        <div class="journal-game" data-goto="${esc(j.gameId)}" tabindex="0" role="link">${gameThumb(j.gameId, "game-thumb-sm")}${esc(gameName(j.gameId))}</div>
-        <div class="md-body journal-note">${MD.render(j.body || "")}</div>
-      </div>
-      <button class="btn btn-ghost btn-icon btn-sm" data-edit-journal="${esc(j.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>
-    </div>`).join("");
-    bindActivate(el, "[data-goto]", n => navTo("#/game/" + n.dataset.goto));
-    el.querySelectorAll("[data-edit-journal]").forEach(b => b.addEventListener("click", () => {
-      const j = list.find(x => x.id === b.dataset.editJournal);
-      if (j) openEntryDialog(j.gameId, { journal: j });
-    }));
-  };
-  q.addEventListener("input", () => { historyQuery = q.value; draw(); });
-  draw();
-}
-
-function renderHistory(view, tab) {
-  if (tab === "sessions" || tab === "journal" || tab === "timeline") historyTab = tab;
-  const tabName = ["timeline", "sessions", "journal"].includes(historyTab) ? historyTab : "timeline";
-  const segs = [...S.segments].sort((a, b) => new Date(b.start) - new Date(a.start));
-  const journals = [...S.journals].sort((a, b) => new Date(b.datePlayed) - new Date(a.datePlayed));
-  const totalSecs = segs.reduce((a, s) => a + s.seconds, 0);
-  const firstDate = segs.length ? segs[segs.length - 1].start : null;
-  const sub = segs.length
-    ? `${segs.length} ${segs.length === 1 ? "session" : "sessions"} · ${fmtDur(totalSecs)} total${firstDate ? " since " + fmtDate(firstDate) : ""}`
-    : "No sessions yet";
-  const addBtn = `<button class="btn" id="add-entry-btn" ${S.games.length ? "" : "disabled"}>${icon("plus")}Entry</button>`;
-  const tabs = `<div class="lib-tabs" role="tablist" aria-label="History">
-    ${[["timeline", "Timeline"], ["sessions", "Sessions"], ["journal", "Journal"]].map(([v, l]) => `<button type="button" class="lib-tab ${tabName === v ? "on" : ""}" role="tab" aria-selected="${tabName === v}" data-history-tab="${v}">${l}</button>`).join("")}
-  </div>`;
-  view.innerHTML = `
-    ${pageHead("sessions", "History", sub, addBtn)}
-    ${tabs}
-    <div id="history-body"></div>`;
-  view.querySelector("#add-entry-btn").addEventListener("click", () => openEntryDialog());
-  view.querySelectorAll("[data-history-tab]").forEach(b => b.addEventListener("click", () => {
-    historyTab = b.dataset.historyTab;
-    view.classList.remove("view-enter");
-    renderHistory(view);
+  container.querySelectorAll("[data-edit-journal]").forEach(b => b.addEventListener("click", () => {
+    const j = S.journals.find(x => x.id === b.dataset.editJournal);
+    if (j) openEntryDialog(j.gameId, { journal: j });
   }));
-  const body = view.querySelector("#history-body");
-  if (tabName === "sessions") renderSessionsTab(body, segs);
-  else if (tabName === "journal") renderJournalTab(body, journals);
-  else body.innerHTML = timelineHtml(segs);
+}
+
+function renderTimeline(view) {
+  const events = historyEvents();
+  const segs = events.filter(e => e.kind === "session");
+  const totalSecs = segs.reduce((a, s) => a + s.seconds, 0);
+  const firstDate = events.length ? events[events.length - 1].at : null;
+  const sub = events.length
+    ? `${segs.length} ${segs.length === 1 ? "session" : "sessions"} · ${fmtDur(totalSecs)} total${firstDate ? " since " + fmtDate(firstDate) : ""}`
+    : "No activity yet";
+  const addBtn = `<button class="btn" id="add-entry-btn" ${S.games.length ? "" : "disabled"}>${icon("plus")}Entry</button>`;
+  view.innerHTML = `
+    ${pageHead("sessions", "Timeline", sub, addBtn)}
+    <div id="timeline-body"></div>`;
+  view.querySelector("#add-entry-btn").addEventListener("click", () => openEntryDialog());
+  renderTimelineList(view.querySelector("#timeline-body"), events);
 }

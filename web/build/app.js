@@ -90,9 +90,8 @@ function parseRoute() {
   const raw = (location.hash || "#/overview").replace(/^#\/?/, "");
   const parts = raw.split("/").filter(Boolean);
   if (parts[0] === "game" && parts[1]) return { name: "game", id: parts[1] };
-  if (parts[0] === "sessions") return { name: "history", id: "sessions" };
-  if (parts[0] === "journal") return { name: "history", id: "journal" };
-  const known = ["overview", "library", "history", "insights", "settings"];
+  if (["timeline", "history", "sessions", "journal"].includes(parts[0])) return { name: "timeline", id: null };
+  const known = ["overview", "library", "insights", "settings"];
   if (known.includes(parts[0])) return { name: parts[0], id: null };
   return { name: "overview", id: null };
 }
@@ -191,7 +190,7 @@ function render() {
   if (ROUTE.name === "overview") renderOverview(view);
   else if (ROUTE.name === "library") renderLibrary(view);
   else if (ROUTE.name === "game") renderDetail(view, ROUTE.id);
-  else if (ROUTE.name === "history") renderHistory(view, ROUTE.id);
+  else if (ROUTE.name === "timeline") renderTimeline(view);
   else if (ROUTE.name === "insights") renderInsights(view);
   else if (ROUTE.name === "settings") renderSettings(view);
 }
