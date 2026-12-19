@@ -1,4 +1,4 @@
-let searchState = { query: "", results: [], selected: null, detail: null, detailLoading: false, exePath: "", loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
+let searchState = { query: "", results: [], selected: null, detail: null, detailLoading: false, exePath: "", titlePattern: "", loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
 
 const ADD_STATUSES = [
   ["wishlist", "bookmark", "Wishlist"],
@@ -9,7 +9,7 @@ const ADD_STATUSES = [
 ];
 
 function emptySearchState() {
-  return { query: "", results: [], selected: null, detail: null, detailLoading: false, exePath: "", loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
+  return { query: "", results: [], selected: null, detail: null, detailLoading: false, exePath: "", titlePattern: "", loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
 }
 
 function libraryGameFor(r) {
@@ -70,7 +70,6 @@ function openSearchDialog() {
     <div class="search-body" id="search-body"></div>
     <div class="search-foot">
       <span class="sub">${icon("check", "icon-sm")}Steam${S.settings.tgdbConfigured ? " + TheGamesDB" : ""}</span>
-      <span class="sub">${S.settings.tgdbConfigured ? "Retro and emulated games included" : "Add a free TheGamesDB key in Settings for retro games"}</span>
     </div>
   </div>`;
   document.body.appendChild(bd);
@@ -106,6 +105,7 @@ function onSearchInput(e) {
   searchState.detail = null;
   searchState.detailLoading = false;
   searchState.exePath = "";
+  searchState.titlePattern = "";
   if (searchState.timer) clearTimeout(searchState.timer);
   searchState.seq++;
   const q = searchState.query.trim();

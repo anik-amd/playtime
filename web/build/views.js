@@ -51,6 +51,24 @@ function streak() {
   return n;
 }
 
+function longestStreak() {
+  const days = {};
+  S.segments.forEach(s => { days[dayKey(s.start)] = true; });
+  const keys = Object.keys(days).sort();
+  let best = 0, run = 0, prev = null;
+  keys.forEach(k => {
+    if (!prev) run = 1;
+    else {
+      const d = new Date(prev + "T12:00:00");
+      d.setDate(d.getDate() + 1);
+      run = localDateKey(d) === k ? run + 1 : 1;
+    }
+    prev = k;
+    if (run > best) best = run;
+  });
+  return best;
+}
+
 function nowCardHtml() {
   const g = gameById(S.now.gameId);
   return `<div class="panel now-card" id="now-card">
@@ -66,6 +84,17 @@ function nowCardHtml() {
   </div>`;
 }
 
+function coverCardHtml(g, i) {
+  const art = g.metadata && g.metadata.coverFile
+    ? `<img src="/covers/${esc(g.metadata.coverFile)}" alt="" loading="lazy">`
+    : esc(gameInitials(g.name));
+  return `<a class="cover-card" href="#/game/${esc(g.id)}" style="animation-delay:${Math.min(i * 45, 270)}ms">
+    <span class="cover-art">${art}</span>
+    <span class="cover-name" title="${esc(g.name)}">${esc(g.name)}</span>
+    <span class="cover-time">${fmtDur(g.totalSeconds || 0)}</span>
+  </a>`;
+}
+
 function renderOverview(view) {
   const t = totals();
   const st = streak();
@@ -75,12 +104,15 @@ function renderOverview(view) {
     .filter(x => x.secs > 0)
     .sort((a, b) => b.secs - a.secs)
     .slice(0, 5);
+  const recentGames = S.games
+    .filter(g => g.lastPlayed)
+    .sort((a, b) => new Date(b.lastPlayed) - new Date(a.lastPlayed))
+    .slice(0, 6);
   const recent = [...S.segments].sort((a, b) => new Date(b.start) - new Date(a.start)).slice(0, 8);
   const streakHtml = st > 0 ? `<span class="streak">${icon("flame", "icon-sm")}${st}-day streak</span>` : "No active streak";
-  const addBtn = `<button class="btn" id="add-game-btn">${icon("plus")}Add game</button>`;
 
   view.innerHTML = `
-    ${pageHead("overview", "Overview", streakHtml, addBtn)}
+    ${pageHead("overview", "Overview", streakHtml)}
     ${S.now ? nowCardHtml() : ""}
     <div class="kpis">
       ${kpi("Today", fmtDur(t.today), "", "clock")}
@@ -92,6 +124,10 @@ function renderOverview(view) {
       <div class="panel-head">${panelTitle("insights", "Last 14 days")}<span class="sub">${t.backfill > 0 ? fmtDur(t.backfill) + " backfilled" : "Daily playtime"}</span></div>
       <div id="overview-bars"></div>
     </div>
+    ${recentGames.length ? `<div class="panel">
+      <div class="panel-head">${panelTitle("library", "Jump back in")}<a class="panel-link" href="#/library">Library${icon("chevronRight", "icon-sm")}</a></div>
+      <div class="cover-strip">${recentGames.map(coverCardHtml).join("")}</div>
+    </div>` : ""}
     <div class="grid-2">
       <div class="panel">
         <div class="panel-head">${panelTitle("trophy", "Top games")}${top.length ? `<a class="panel-link" href="#/library">Library${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
@@ -113,6 +149,7 @@ function renderOverview(view) {
     <div class="row row-click" data-game="${esc(x.g.id)}" tabindex="0" role="link">
       <div class="row-lead">
         <span class="rank">${i + 1}</span>
+        ${gameThumb(x.g.id)}
         <span class="row-name">${esc(x.g.name)}</span>
       </div>
       <span class="row-num">${fmtDur(x.secs)}</span>
@@ -124,9 +161,9 @@ function renderOverview(view) {
   else recEl.innerHTML = recent.map(s => {
     const name = gameName(s.gameId);
     return `
-    <div class="row">
+    <div class="row row-click" data-game="${esc(s.gameId)}" tabindex="0" role="link">
       <div class="row-lead">
-        ${avatarHtml(name, "avatar-sm")}
+        ${gameThumb(s.gameId, "game-thumb-sm")}
         <div class="row-main">
           <span class="row-name">${esc(name)}</span>
           <span class="row-sub">${esc(fmtDateTime(s.start))} · ${sourceLabel(s.source)}</span>
@@ -135,8 +172,7 @@ function renderOverview(view) {
       <span class="row-num">${fmtDur(s.seconds)}</span>
     </div>`;
   }).join("");
-
-  view.querySelector("#add-game-btn").addEventListener("click", () => openGameDialog());
+  bindActivate(recEl, "[data-game]", r => navTo("#/game/" + r.dataset.game));
 
   if (S.now) {
     const el = document.getElementById("now-card-elapsed");

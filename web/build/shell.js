@@ -64,8 +64,30 @@ function openQuitDialog() {
   }
 }
 
+function setMenuOpen(open) {
+  const shell = document.querySelector(".shell");
+  const btn = document.getElementById("menu-toggle");
+  if (!shell) return;
+  shell.classList.toggle("menu-open", open);
+  if (btn) {
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  }
+}
+
+function initMenu() {
+  const btn = document.getElementById("menu-toggle");
+  const backdrop = document.getElementById("menu-backdrop");
+  if (btn) btn.addEventListener("click", () => setMenuOpen(!document.querySelector(".shell").classList.contains("menu-open")));
+  if (backdrop) backdrop.addEventListener("click", () => setMenuOpen(false));
+  document.querySelectorAll(".sidebar a").forEach(a => a.addEventListener("click", () => setMenuOpen(false)));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") setMenuOpen(false); });
+  window.addEventListener("hashchange", () => setMenuOpen(false));
+}
+
 function initShell() {
   setSidebarCollapsed(readCollapsed());
+  initMenu();
   const btn = document.getElementById("collapse-btn");
   if (btn) btn.addEventListener("click", () => {
     const collapsed = !document.querySelector(".shell").classList.contains("collapsed");

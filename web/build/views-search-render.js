@@ -38,6 +38,10 @@ function searchDetailHtml(r) {
            <button type="button" class="btn btn-ghost" id="search-exe-browse">${icon("folder")}Browse</button>
          </div>
        </div>
+       <div class="field search-exe-field">
+         <label for="search-title">Window title pattern (optional)</label>
+         <input class="input" id="search-title" placeholder="Regex for emulators, e.g. Underground Rivals" value="${esc(searchState.titlePattern)}">
+       </div>
        <span class="add-actions-label">Add to library</span>
        <div class="add-actions">${ADD_STATUSES.map(([status, ic, label]) => `<button type="button" class="btn btn-ghost btn-sm" data-add-status="${status}" ${searchState.busy ? "disabled" : ""}>${icon(ic, "icon-sm")}${label}</button>`).join("")}</div>`;
   return `<button type="button" class="btn btn-ghost btn-sm search-back" id="search-back">${icon("arrowLeft", "icon-sm")}Results</button>
@@ -100,6 +104,7 @@ function bindSearchBody(body) {
     if (!r) return;
     searchState.selected = r;
     searchState.exePath = "";
+    searchState.titlePattern = "";
     loadSearchDetail(r);
   }));
   body.querySelectorAll("[data-quick]").forEach(btn => btn.addEventListener("click", () => {
@@ -107,10 +112,12 @@ function bindSearchBody(body) {
     if (r) addMetadataResult(r, "wishlist", "");
   }));
   body.querySelectorAll("[data-add-status]").forEach(btn => btn.addEventListener("click", () => {
-    if (searchState.selected) addMetadataResult(searchState.selected, btn.dataset.addStatus, searchState.exePath);
+    if (searchState.selected) addMetadataResult(searchState.selected, btn.dataset.addStatus, searchState.exePath, searchState.titlePattern);
   }));
   const exeInput = body.querySelector("#search-exe");
   if (exeInput) exeInput.addEventListener("input", () => { searchState.exePath = exeInput.value; });
+  const titleInput = body.querySelector("#search-title");
+  if (titleInput) titleInput.addEventListener("input", () => { searchState.titlePattern = titleInput.value; });
   const browse = body.querySelector("#search-exe-browse");
   if (browse) browse.addEventListener("click", async () => {
     try {
@@ -118,18 +125,22 @@ function bindSearchBody(body) {
       if (picked && picked.path) {
         searchState.exePath = picked.path;
         if (exeInput) exeInput.value = picked.path;
+        if (isEmulatorPath(picked.path) && titleInput && !titleInput.value.trim()) {
+          searchState.titlePattern = escapeRegex(searchDetailInfo(searchState.selected).name);
+          titleInput.value = searchState.titlePattern;
+        }
       }
     } catch (err) { alert(err.message); }
   });
 }
 
-async function addMetadataResult(result, status, exePath) {
+async function addMetadataResult(result, status, exePath, titlePattern) {
   if (searchState.busy) return;
   searchState.busy = true;
   const wasDetail = searchState.selected === result;
   renderSearchBody();
   try {
-    await api("POST", "/api/steam/add", { result, status, exePath: exePath || "" });
+    await api("POST", "/api/steam/add", { result, status, exePath: exePath || "", titlePattern: titlePattern || "" });
     await load();
     searchState.busy = false;
     if (wasDetail) searchState.selected = result;

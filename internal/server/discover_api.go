@@ -51,9 +51,10 @@ func validAddStatus(status store.GameStatus) bool {
 
 func (s *Server) handleMetadataAdd(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Result  metadata.Result  `json:"result"`
-		Status  store.GameStatus `json:"status"`
-		ExePath string           `json:"exePath"`
+		Result       metadata.Result  `json:"result"`
+		Status       store.GameStatus `json:"status"`
+		ExePath      string           `json:"exePath"`
+		TitlePattern string           `json:"titlePattern"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid body")
@@ -84,13 +85,14 @@ func (s *Server) handleMetadataAdd(w http.ResponseWriter, r *http.Request) {
 	coverFile, coverErr := s.downloadCover(r.Context(), res.CoverURL)
 	exePath := strings.TrimSpace(body.ExePath)
 	g := store.Game{
-		ID:        store.NewID(),
-		Name:      res.Name,
-		Status:    body.Status,
-		CreatedAt: time.Now().UTC(),
-		ExePath:   exePath,
-		Installed: exePath != "",
-		Metadata:  metadataFromResult(res, coverFile),
+		ID:           store.NewID(),
+		Name:         res.Name,
+		Status:       body.Status,
+		CreatedAt:    time.Now().UTC(),
+		ExePath:      exePath,
+		TitlePattern: strings.TrimSpace(body.TitlePattern),
+		Installed:    exePath != "",
+		Metadata:     metadataFromResult(res, coverFile),
 	}
 	if err := s.opts.Store.SaveGame(g); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())

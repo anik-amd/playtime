@@ -57,10 +57,11 @@ func TestMetadataAddCreatesGameWithChosenStatus(t *testing.T) {
 
 	var withExe addResponse
 	env.decode(env.do("POST", "/api/steam/add", map[string]any{
-		"exePath": `C:\Games\Celeste\Celeste.exe`,
-		"result":  map[string]any{"source": "steam", "sourceId": 504230, "name": "Celeste"},
+		"exePath":      `C:\Games\Celeste\Celeste.exe`,
+		"titlePattern": `(?i)celeste`,
+		"result":       map[string]any{"source": "steam", "sourceId": 504230, "name": "Celeste"},
 	}), &withExe)
-	if withExe.Game.ExePath != `C:\Games\Celeste\Celeste.exe` || !withExe.Game.Installed {
+	if withExe.Game.ExePath != `C:\Games\Celeste\Celeste.exe` || withExe.Game.TitlePattern != `(?i)celeste` || !withExe.Game.Installed {
 		t.Fatalf("exe add = %+v", withExe.Game)
 	}
 }

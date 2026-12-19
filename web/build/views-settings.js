@@ -23,7 +23,6 @@ function renderSettings(view) {
       <div class="grid-2">
         <div class="field field-wide"><label for="s-tgdb-key">TheGamesDB API key (optional)</label><input class="input" id="s-tgdb-key" name="tgdb-api-key" type="password" autocomplete="new-password" placeholder="${s.tgdbConfigured ? "Configured" : ""}"></div>
       </div>
-      <div class="sub">Steam works without a key. For retro and emulated games, get a free key at <a href="https://thegamesdb.net" target="_blank" rel="noopener noreferrer">thegamesdb.net</a> (plain email, no phone).</div>
       <div class="panel-actions">
         <button class="btn" id="s-save-meta">${icon("check")}Save key</button>
         <span class="sub">${icon("shield", "icon-sm")}Stored locally, never synced.</span>

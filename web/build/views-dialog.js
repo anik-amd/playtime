@@ -80,7 +80,11 @@ function openGameDialog(existing) {
         const exeInput = form.querySelector("#dlg-exe");
         exeInput.value = picked.path;
         const nameInput = form.querySelector("input[name=name]");
-        if (!nameInput.value.trim()) {
+        if (isEmulatorPath(picked.path)) {
+          const patternInput = form.querySelector("#dlg-pattern");
+          const gameName = (g.name || (pendingResult && pendingResult.name) || nameInput.value || "").trim();
+          if (patternInput && !patternInput.value.trim() && gameName) patternInput.value = escapeRegex(gameName);
+        } else if (!nameInput.value.trim()) {
           const base = picked.path.split(/[\\/]/).pop().replace(/\.exe$/i, "");
           nameInput.value = base;
         }

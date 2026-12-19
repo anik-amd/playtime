@@ -16,13 +16,19 @@ function emptyHtml(iconName, text) {
   return `<div class="empty">${icon(iconName)}<span>${esc(text)}</span></div>`;
 }
 
-function avatarHtml(name, cls) {
-  return `<span class="avatar${cls ? " " + cls : ""}" aria-hidden="true">${esc(gameInitials(name))}</span>`;
-}
-
 function coverHtml(g) {
   if (g.metadata && g.metadata.coverFile) return `<img src="/covers/${esc(g.metadata.coverFile)}" alt="">`;
   return esc(gameInitials(g.name));
+}
+
+function gameThumb(gameId, cls) {
+  const g = gameById(gameId);
+  const name = g ? g.name : "Unknown";
+  const file = g && g.metadata && g.metadata.coverFile;
+  const inner = file
+    ? `<img src="/covers/${esc(file)}" alt="" loading="lazy">`
+    : esc(gameInitials(name));
+  return `<span class="game-thumb${cls ? " " + cls : ""}" aria-hidden="true">${inner}</span>`;
 }
 
 function statusLabel(s) {
@@ -63,4 +69,27 @@ function bindActivate(root, selector, handler) {
       }
     });
   });
+}
+
+function isEmulatorPath(p) {
+  const base = String(p || "").split(/[\\/]/).pop();
+  return /(ppsspp|retroarch|dolphin|pcsx2|duckstation|rpcs3|cemu|yuzu|ryujinx|melonds|mgba|snes9x|desmume|citra|vita3k|xemu|xenia|project64|epsxe|nestopia)/i.test(base);
+}
+
+function escapeRegex(s) {
+  return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function confirmDialog(title, message, confirmLabel, onConfirm) {
+  openDialog(title, `
+    <p class="dialog-text">${esc(message)}</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="confirm-cancel">${icon("close")}Cancel</button>
+      <button type="submit" class="btn btn-danger-solid" id="confirm-ok">${icon("trash")}${esc(confirmLabel)}</button>
+    </div>`, async () => { await onConfirm(); });
+  const cancel = document.getElementById("confirm-cancel");
+  if (cancel) {
+    cancel.addEventListener("click", closeDialog);
+    cancel.focus();
+  }
 }

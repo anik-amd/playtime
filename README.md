@@ -50,14 +50,14 @@ The binary needs nothing else to run. Data lives in `<Documents>\playtime\` (syn
 
 ## Add a game
 
-1. Open the dashboard → **Add game**, or press **Ctrl K** / click **Search games** in the top bar.
-2. Search for a game, open a result to preview its details, then add it as Wishlist, Playing, Completed, Paused, or Abandoned. The **Wishlist** button on a result adds it directly. Steam covers most modern games; retro and emulated titles appear when a TheGamesDB key is set.
-3. For a manual entry, use **Add game**, browse to the game's `.exe` (or leave it empty for manual sessions only), and pick a status, rating, and optional start and end dates.
-4. Save. Tracking starts the next time you open it.
+1. Press **Ctrl K** or click **Search games** in the top bar.
+2. Search for a game, open a result to preview its details, then add it as Wishlist, Playing, Completed, Paused, or Abandoned. The **Wishlist** button on a result adds it directly.
+3. Pick the game's `.exe` (and a window title pattern for emulators) in the add panel so playtime is tracked automatically, or leave it empty for manual sessions only.
+4. Open the game later to edit dates, rating, status, or launch options.
 
 ## Metadata
 
-Steam metadata and cover art work out of the box with no account or key. For retro, emulated, or delisted games that are not on Steam, add an optional TheGamesDB API key (Settings → Metadata); it is free at thegamesdb.net with a plain email signup, no phone. The key is stored locally in `%LOCALAPPDATA%\playtime\config.json` and never synced. Paste keys only into the app's Settings → Metadata field (or add them to that local config file), never into chat, source files, or commits. The tracker itself makes no network calls; only an explicit metadata search or cover download does. Game data from Steam and TheGamesDB.
+Steam metadata and cover art work out of the box with no account or key. For retro, emulated, or delisted games that are not on Steam, add an optional TheGamesDB API key (Settings → Metadata); keys are free at thegamesdb.net. The key is stored locally in `%LOCALAPPDATA%\playtime\config.json` and never synced. Paste keys only into the app's Settings → Metadata field (or add them to that local config file), never into chat, source files, or commits. The tracker itself makes no network calls; only an explicit metadata search or cover download does. Game data from Steam and TheGamesDB.
 
 ## License
 

@@ -68,7 +68,6 @@
     scroll.appendChild(cal);
     container.appendChild(scroll);
     container.appendChild(legend());
-    CH.table(container, ["Date", "Playtime"], days.map(d => [d.date, CH.fmtHours(d.seconds)]));
     CH.tips(container);
   }
 
@@ -94,7 +93,6 @@
       wrap.appendChild(c);
     });
     container.appendChild(wrap);
-    CH.table(container, ["Date", "Playtime"], days.map(d => [d.date, CH.fmtHours(d.seconds)]));
     CH.tips(container);
   }
 

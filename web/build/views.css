@@ -54,20 +54,9 @@
 .row-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sep { color: var(--cds-text-placeholder); }
 
-.avatar {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-.avatar-sm { width: 28px; height: 28px; border-radius: 7px; font-size: 11px; }
+.game-thumb { display: inline-grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 7px; overflow: hidden; background: var(--cds-layer-02); color: var(--cds-text-secondary); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+.game-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.game-thumb-sm { width: 26px; height: 26px; border-radius: 6px; font-size: 10px; }
 .rank {
   display: inline-grid;
   place-items: center;
@@ -154,7 +143,11 @@
   place-items: center;
   z-index: 50;
   padding: 20px;
+  animation: backdrop-in var(--t-fast) var(--ease) both;
 }
+.dialog, .search-dialog { animation: dialog-in var(--t-ui) var(--ease) both; }
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
 .dialog {
   width: min(560px, 100%);
   max-height: 88vh;
@@ -185,35 +178,15 @@
 .insight:last-child { border-bottom: none; }
 .insight .icon { width: 16px; height: 16px; color: var(--accent); }
 
-@media (max-width: 900px) {
-  .shell, .shell.collapsed { grid-template-columns: 1fr; }
-  .sidebar { position: static; flex-direction: row; align-items: center; height: auto; padding: 10px 16px; border-right: none; border-bottom: 1px solid var(--side-border); overflow-x: auto; overflow-y: hidden; }
-  .collapse-btn { display: none; }
-  .brand, .shell.collapsed .brand { padding: 0 16px 0 0; flex-direction: row; }
-  .brand-logo { width: 30px; height: 30px; }
-  .brand-logo svg { width: 30px; height: 30px; }
-  .shell.collapsed .brand-name { display: inline; }
-  .nav { flex-direction: row; gap: 4px; flex: 1 1 auto; min-width: 0; overflow-x: auto; }
-  .nav a, .shell.collapsed .nav a { height: 34px; padding: 0 10px; white-space: nowrap; justify-content: center; }
-  .nav a span, .shell.collapsed .nav a span { display: inline; }
-  .nav a.active::before, .shell.collapsed .nav a.active::before { display: none; }
-  .sidebar-foot { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 8px; border-top: none; padding-top: 0; margin-top: 0; padding-left: 8px; border-left: 1px solid var(--side-border); }
-  .foot-actions, .shell.collapsed .foot-actions { flex-direction: row; }
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpi { padding: 14px; gap: 10px; }
-  .kpi-icon { width: 34px; height: 34px; }
-  .kpi-value { font-size: 22px; }
-  .grid-2 { grid-template-columns: minmax(0, 1fr); }
-  .detail-head { flex-direction: column; }
-  .detail-cover { width: 128px; }
-  .topbar { padding: 0 16px; gap: 10px; }
-  .topbar-search { min-width: 0; }
-  .canvas { padding: 20px 16px 40px; }
-  .panel-aside { margin-left: 0; }
-  .search-box, .search-box .input { width: 100%; }
-}
+.status-picker { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; flex-wrap: wrap; }
+.status-options { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.status-options .status-btn { max-width: 160px; transition: max-width var(--t-ui) var(--ease), opacity var(--t-fast) var(--ease), padding var(--t-ui) var(--ease), transform var(--t-ui) var(--ease), background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.status-picker:not(:hover):not(.open):not(:focus-within) .status-options .status-btn:not(.on) { max-width: 0; opacity: 0; padding-left: 0; padding-right: 0; overflow: hidden; transform: scale(0.9); pointer-events: none; }
+.status-picker:hover .status-options .status-btn,
+.status-picker.open .status-options .status-btn,
+.status-picker:focus-within .status-options .status-btn { transition-delay: calc(var(--i, 0) * 26ms); }
+.status-picker .status-btn:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
+.range-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.range-row .input { height: 32px; width: auto; }
+.range-row .sub { margin-top: 0; }
 
-@media (max-width: 640px) {
-  .topbar-search { width: 36px; padding: 0; justify-content: center; }
-  .topbar-search-label, .topbar-search kbd { display: none; }
-}

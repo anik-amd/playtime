@@ -11,11 +11,12 @@
   <link rel="stylesheet" href="/sidebar.css">
   <link rel="stylesheet" href="/components.css">
   <link rel="stylesheet" href="/views.css">
+  <link rel="stylesheet" href="/responsive.css">
   <link rel="stylesheet" href="/search.css">
 </head>
 <body>
   <div class="shell">
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
       <div class="brand">
         <a class="brand-link" href="#/overview" title="Overview">
           <span class="brand-logo" aria-hidden="true">
@@ -26,8 +27,11 @@
                 </linearGradient>
               </defs>
               <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#ptlogo)"/>
-              <circle cx="128" cy="130" r="61" fill="none" stroke="#fff" stroke-width="26"/>
-              <path d="M110 98 L110 162 L164 130 Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+              <circle cx="128" cy="142" r="67" fill="none" stroke="#fff" stroke-width="30"/>
+              <rect x="106" y="40" width="44" height="22" rx="9" fill="#fff"/>
+              <rect x="120" y="58" width="16" height="22" rx="4" fill="#fff"/>
+              <path d="M128 142 L166 100" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+              <circle cx="128" cy="142" r="11" fill="#fff"/>
             </svg>
           </span>
           <span class="brand-name">playtime</span>
@@ -57,8 +61,12 @@
         </div>
       </div>
     </aside>
+    <div class="menu-backdrop" id="menu-backdrop"></div>
     <div class="main">
       <header class="topbar">
+        <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+          <svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg>
+        </button>
         <div class="now-pill" id="now-pill"></div>
         <button type="button" class="topbar-search" id="open-search" aria-label="Search games">
           <svg class="icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.2"/><path d="M13 13l3.4 3.4"/></svg>
@@ -73,7 +81,6 @@
   <script src="/charts.js"></script>
   <script src="/charts-more.js"></script>
   <script src="/charts-cal.js"></script>
-  <script src="/charts-table.js"></script>
   <script src="/md.js"></script>
   <script src="/ui.js"></script>
   <script src="/views.js"></script>
@@ -84,6 +91,7 @@
   <script src="/views-search-render.js"></script>
   <script src="/views-activity.js"></script>
   <script src="/views3.js"></script>
+  <script src="/views-insights.js"></script>
   <script src="/views-settings.js"></script>
   <script src="/shell.js"></script>
   <script src="/app.js"></script>

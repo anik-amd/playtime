@@ -149,7 +149,6 @@ const CH = (() => {
       svg.appendChild(t);
     });
     container.appendChild(svg);
-    CH.table(container, [opts.labelHeader || "Date", opts.valueLabel || (count ? "Sessions" : "Playtime")], data.map(d => [d.date || d.label || "", fmt(d.seconds || 0)]));
     bindTips(container);
   }
 
@@ -204,7 +203,6 @@ const CH = (() => {
     svg.appendChild(dot);
     svg.appendChild(hit);
     container.appendChild(svg);
-    CH.table(container, [opts.labelHeader || "Date", opts.valueLabel || "Playtime"], data.map(d => [d.date || d.label || "", fmtHours(d.seconds || 0)]));
   }
 
   function line(container, data, opts) {

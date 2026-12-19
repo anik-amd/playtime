@@ -47,6 +47,7 @@ func (c *Client) tgdbSearch(ctx context.Context, query string) ([]Result, error)
 	q.Set("apikey", c.tgdbKey)
 	q.Set("name", query)
 	q.Set("include", "boxart,platform")
+	q.Set("fields", "overview")
 	var payload tgdbPayload
 	if err := c.getJSON(ctx, c.tgdbURL+"/v1/Games/ByGameName?"+q.Encode(), &payload); err != nil {
 		return nil, err

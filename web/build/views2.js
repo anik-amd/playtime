@@ -2,8 +2,9 @@ function metaChipHtml(iconName, text) {
   return `<span class="meta-chip">${icon(iconName, "icon-sm")}<span>${esc(text)}</span></span>`;
 }
 
-let detailTab = "details";
+let detailTab = "stats";
 let detailTabGame = "";
+let statusPickerOpen = false;
 
 function renderDetail(view, id) {
   const g = gameById(id);
@@ -12,10 +13,11 @@ function renderDetail(view, id) {
     return;
   }
   if (detailTabGame !== id) {
-    detailTab = "details";
+    detailTab = "stats";
     detailTabGame = id;
+    statusPickerOpen = false;
   }
-  const tab = detailTab === "stats" ? "stats" : "details";
+  const tab = detailTab === "journal" ? "journal" : "stats";
   const segs = S.segments.filter(s => s.gameId === id).sort((a, b) => new Date(b.start) - new Date(a.start));
   const journals = S.journals.filter(j => j.gameId === id).sort((a, b) => new Date(b.datePlayed) - new Date(a.datePlayed));
   const total = segs.reduce((a, s) => a + s.seconds, 0);
@@ -35,8 +37,10 @@ function renderDetail(view, id) {
   if (g.endedAt) dateChips.push(metaChipHtml("calendar", "Ended " + fmtDate(g.endedAt)));
 
   const statusIcons = { playing: "play", completed: "check", paused: "pause", abandoned: "close", wishlist: "bookmark" };
-  const statuses = ["playing", "completed", "paused", "abandoned", "wishlist"];
-  const statusBtns = statuses.map(s => `<button type="button" class="status-btn ${g.status === s ? "on" : ""}" data-status="${s}" aria-pressed="${g.status === s}">${icon(statusIcons[s], "icon-sm")}${statusLabel(s)}</button>`).join("");
+  const statusOrder = ["playing", "completed", "paused", "abandoned", "wishlist"];
+  const statusOpen = statusPickerOpen || !g.status;
+  const statusBtns = statusOrder.map((s, i) => `<button type="button" class="status-btn ${g.status === s ? "on" : ""}" style="--i:${i}" data-status="${s}" aria-pressed="${g.status === s}">${icon(statusIcons[s], "icon-sm")}${statusLabel(s)}</button>`).join("");
+  const statusPicker = `<div class="status-picker${statusOpen ? " open" : ""}" id="status-picker"><div class="status-options">${statusBtns}</div></div>`;
 
   const daily = daySeries(30).map(s => ({ date: s.date, label: s.date.slice(5), seconds: 0 }));
   const dmap = {}; daily.forEach(d => dmap[d.date] = d);
@@ -49,12 +53,7 @@ function renderDetail(view, id) {
       ? `<div class="sub">Game data from <a href="https://store.steampowered.com" target="_blank" rel="noopener noreferrer">Steam</a></div>`
       : "";
 
-  const tabsHtml = `<div class="detail-tabs" role="tablist" aria-label="Game">
-    <button type="button" class="detail-tab ${tab === "details" ? "on" : ""}" role="tab" aria-selected="${tab === "details"}" data-detail-tab="details">${icon("journal", "icon-sm")}Details</button>
-    <button type="button" class="detail-tab ${tab === "stats" ? "on" : ""}" role="tab" aria-selected="${tab === "stats"}" data-detail-tab="stats">${icon("insights", "icon-sm")}Stats</button>
-  </div>`;
-
-  const detailsHtml = `
+  const headerHtml = `
     <div class="detail-head">
       <div class="detail-cover">${cover}</div>
       <div class="detail-info">
@@ -69,7 +68,7 @@ function renderDetail(view, id) {
           </div>
           <div class="editor-block">
             <span class="editor-label">Status</span>
-            <div class="status-seg" id="status-seg">${statusBtns}</div>
+            ${statusPicker}
           </div>
         </div>
         <div class="detail-actions">
@@ -80,11 +79,12 @@ function renderDetail(view, id) {
         </div>
         ${dateChips.length ? `<div class="meta-chips">${dateChips.join("")}</div>` : ""}
       </div>
-    </div>
-    <div class="panel">
-      <div class="panel-head">${panelTitle("journal", "Journal")}<span class="sub">${journals.length} ${journals.length === 1 ? "entry" : "entries"}</span></div>
-      <div id="detail-journal"></div>
     </div>`;
+
+  const tabsHtml = `<div class="detail-tabs" role="tablist" aria-label="Game">
+    <button type="button" class="detail-tab ${tab === "stats" ? "on" : ""}" role="tab" aria-selected="${tab === "stats"}" data-detail-tab="stats">${icon("insights", "icon-sm")}Stats</button>
+    <button type="button" class="detail-tab ${tab === "journal" ? "on" : ""}" role="tab" aria-selected="${tab === "journal"}" data-detail-tab="journal">${icon("journal", "icon-sm")}Journal<span class="lib-tab-count">${journals.length}</span></button>
+  </div>`;
 
   const statsHtml = `
     <div class="kpis">
@@ -102,15 +102,49 @@ function renderDetail(view, id) {
       <div id="detail-sessions"></div>
     </div>`;
 
+  const journalHtml = `
+    <div class="panel">
+      <div class="panel-head">${panelTitle("journal", "Journal")}<span class="sub">${journals.length} ${journals.length === 1 ? "entry" : "entries"}</span></div>
+      <div id="detail-journal"></div>
+    </div>`;
+
   view.innerHTML = `
     <a class="back-link" href="#/library">${icon("arrowLeft", "icon-sm")}Library</a>
+    ${headerHtml}
     ${tabsHtml}
-    ${tab === "details" ? detailsHtml : statsHtml}`;
+    ${tab === "stats" ? statsHtml : journalHtml}`;
 
   view.querySelectorAll("[data-detail-tab]").forEach(b => b.addEventListener("click", () => {
     detailTab = b.dataset.detailTab;
     renderDetail(view, id);
   }));
+
+  view.querySelectorAll("#rating-stars .star").forEach(st => st.addEventListener("click", async () => {
+    const r = Number(st.dataset.star);
+    await api("POST", "/api/games", { ...g, rating: g.rating === r ? 0 : r });
+    await load();
+  }));
+  view.querySelectorAll("[data-status]").forEach(b => b.addEventListener("click", async () => {
+    const s = b.dataset.status;
+    if (g.status === s) {
+      statusPickerOpen = !statusPickerOpen;
+      const picker = document.getElementById("status-picker");
+      if (picker) picker.classList.toggle("open", statusPickerOpen);
+      return;
+    }
+    statusPickerOpen = true;
+    const body = { ...g, status: s };
+    if ((s === "completed" || s === "abandoned") && !g.endedAt) body.endedAt = new Date().toISOString();
+    await api("POST", "/api/games", body);
+    await load();
+  }));
+  view.querySelector("#edit-btn").addEventListener("click", () => openGameDialog(g));
+  view.querySelector("#add-session-btn").addEventListener("click", () => openSessionDialog(g.id));
+  view.querySelector("#add-journal-btn").addEventListener("click", () => openJournalDialog(g.id));
+  const launch = view.querySelector("#launch-btn");
+  if (launch) launch.addEventListener("click", async () => {
+    try { await api("POST", "/api/launch", { gameId: g.id }); } catch (e) { alert(e.message); }
+  });
 
   if (tab === "stats") {
     CH.bars(view.querySelector("#detail-bars"), dailyForGame);
@@ -127,33 +161,15 @@ function renderDetail(view, id) {
           <button class="btn btn-ghost btn-icon btn-sm" data-del-session="${esc(s.id)}" aria-label="Delete session" title="Delete session">${icon("trash", "icon-sm")}</button>
         </div>
       </div>`).join("");
-    sEl.querySelectorAll("[data-del-session]").forEach(b => b.addEventListener("click", async () => {
-      await api("DELETE", "/api/sessions/" + b.dataset.delSession);
-      await load();
+    sEl.querySelectorAll("[data-del-session]").forEach(b => b.addEventListener("click", () => {
+      const seg = segs.find(x => x.id === b.dataset.delSession);
+      confirmDialog("Delete session", seg ? `${fmtDateTime(seg.start)} · ${fmtDur(seg.seconds)}` : "This session will be removed.", "Delete", async () => {
+        await api("DELETE", "/api/sessions/" + b.dataset.delSession);
+        await load();
+      });
     }));
     return;
   }
-
-  view.querySelectorAll("#rating-stars .star").forEach(st => st.addEventListener("click", async () => {
-    const r = Number(st.dataset.star);
-    await api("POST", "/api/games", { ...g, rating: g.rating === r ? 0 : r });
-    await load();
-  }));
-  view.querySelectorAll("[data-status]").forEach(b => b.addEventListener("click", async () => {
-    const s = b.dataset.status;
-    if (g.status === s) return;
-    const body = { ...g, status: s };
-    if ((s === "completed" || s === "abandoned") && !g.endedAt) body.endedAt = new Date().toISOString();
-    await api("POST", "/api/games", body);
-    await load();
-  }));
-  view.querySelector("#edit-btn").addEventListener("click", () => openGameDialog(g));
-  view.querySelector("#add-session-btn").addEventListener("click", () => openSessionDialog(g.id));
-  view.querySelector("#add-journal-btn").addEventListener("click", () => openJournalDialog(g.id));
-  const launch = view.querySelector("#launch-btn");
-  if (launch) launch.addEventListener("click", async () => {
-    try { await api("POST", "/api/launch", { gameId: g.id }); } catch (e) { alert(e.message); }
-  });
 
   const jEl = view.querySelector("#detail-journal");
   if (!journals.length) jEl.innerHTML = emptyHtml("journal", "No journal entries");

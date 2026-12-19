@@ -29,23 +29,31 @@ function disc(x, y, cx, cy, r) {
   return dx * dx + dy * dy <= r * r;
 }
 
-const TRI = [[107.8, 94.2], [168.3, 130], [107.8, 165.8]];
-
-function cross(ax, ay, bx, by, px, py) {
-  return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+function ring(x, y, cx, cy, outer, inner) {
+  return disc(x, y, cx, cy, outer) && !disc(x, y, cx, cy, inner);
 }
 
-function inTri(x, y) {
-  return cross(TRI[0][0], TRI[0][1], TRI[1][0], TRI[1][1], x, y) >= 0 &&
-    cross(TRI[1][0], TRI[1][1], TRI[2][0], TRI[2][1], x, y) >= 0 &&
-    cross(TRI[2][0], TRI[2][1], TRI[0][0], TRI[0][1], x, y) >= 0;
+function hand(x, y) {
+  const ax = 128, ay = 142, bx = 166, by = 100;
+  const dx = bx - ax, dy = by - ay;
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+  const px = ax + dx * t, py = ay + dy * t;
+  const ddx = x - px, ddy = y - py;
+  return ddx * ddx + ddy * ddy <= 12 * 12;
+}
+
+function stopwatch(x, y) {
+  return ring(x, y, 128, 142, 82, 52) ||
+    roundRect(x, y, 106, 40, 150, 62, 9) ||
+    roundRect(x, y, 120, 58, 136, 80, 4) ||
+    hand(x, y) ||
+    disc(x, y, 128, 142, 11);
 }
 
 function sample(x, y) {
   if (!roundRect(x, y, 8, 8, 248, 248, 56)) return [0, 0, 0, 0];
   const bg = gradient(x, y);
-  const ring = disc(x, y, 128, 130, 74) && !disc(x, y, 128, 130, 48);
-  if (ring || inTri(x, y)) return [255, 255, 255, 255];
+  if (stopwatch(x, y)) return [255, 255, 255, 255];
   return [bg[0], bg[1], bg[2], 255];
 }
 

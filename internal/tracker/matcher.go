@@ -23,6 +23,7 @@ type compiled struct {
 
 func NewMatcher(rules []Rule) (*Matcher, error) {
 	m := &Matcher{}
+	var generic []compiled
 	for _, r := range rules {
 		c := compiled{
 			gameID: r.GameID,
@@ -34,9 +35,12 @@ func NewMatcher(rules []Rule) (*Matcher, error) {
 				continue
 			}
 			c.title = re
+			m.rules = append(m.rules, c)
+			continue
 		}
-		m.rules = append(m.rules, c)
+		generic = append(generic, c)
 	}
+	m.rules = append(m.rules, generic...)
 	return m, nil
 }
 

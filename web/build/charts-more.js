@@ -35,7 +35,6 @@
       bar.appendChild(seg);
     });
     container.appendChild(bar);
-    CH.table(container, ["Game", "Playtime", "Share"], parts.map(p => [p.name, CH.fmtHours(p.seconds), Math.round(p.seconds / total * 100) + "%"]));
     CH.tips(container);
   }
 
@@ -96,13 +95,6 @@
     legend.className = "cal-legend matrix-legend";
     legend.innerHTML = `<span class="sub">Less</span>` + [0, 1, 2, 3, 4].map(l => `<i class="cal-cell lv${l}"></i>`).join("") + `<span class="sub">More</span>`;
     container.appendChild(legend);
-    const tableRows = [];
-    rows.forEach((rname, r) => {
-      for (let c = 0; c < cols; c++) {
-        tableRows.push([rname, String(c).padStart(2, "0") + ":00", CH.fmtHours(byKey[r + ":" + c] || 0)]);
-      }
-    });
-    CH.table(container, ["Day", "Hour", "Playtime"], tableRows);
     CH.tips(container);
   }
 
