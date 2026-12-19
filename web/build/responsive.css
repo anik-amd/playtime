@@ -93,3 +93,7 @@
 @media (max-width: 900px) {
   .journal-list { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 640px) {
+  .history-row { grid-template-columns: 92px 14px minmax(0, 1fr); }
+  .journal-row { grid-template-columns: 92px 14px minmax(0, 1fr) auto; }
+}

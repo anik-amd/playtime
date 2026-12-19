@@ -216,9 +216,6 @@
 .journal-date .icon { width: 13px; height: 13px; }
 .journal-title { font-weight: 600; font-size: 14px; margin: 5px 0 4px; }
 .journal-actions { display: flex; gap: 6px; margin-top: 8px; }
-.journal-card { cursor: pointer; transition: border-color var(--t-fast) var(--ease); }
-.journal-card:hover { border-color: var(--cds-border-strong); }
-.journal-card:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
 .journal-meta { display: flex; align-items: center; justify-content: flex-start; gap: 10px; margin-bottom: 6px; }
 .journal-game { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-small); font-weight: 500; }
 
