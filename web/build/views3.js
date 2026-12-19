@@ -67,3 +67,86 @@ function insightLines(segs, ranked, total, donutParts) {
   return lines;
 }
 
+
+function rangeBounds(range) {
+  if (range.from || range.to) {
+    return {
+      from: range.from ? new Date(range.from + "T00:00:00") : null,
+      to: range.to ? new Date(range.to + "T23:59:59") : null
+    };
+  }
+  if (!range.days) return { from: null, to: null };
+  const from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - (range.days - 1));
+  return { from, to: null };
+}
+
+function segmentsInRange(range) {
+  const { from, to } = rangeBounds(range);
+  if (!from && !to) return S.segments;
+  return S.segments.filter(s => {
+    const d = new Date(s.start);
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    return true;
+  });
+}
+
+function rangeLabel(range) {
+  if (range.from || range.to) return (range.from || "…") + " → " + (range.to || "…");
+  if (!range.days) return "All time";
+  return "Last " + range.days + " days";
+}
+
+function bucketKey(d, mode) {
+  if (mode === "month") return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  if (mode === "week") {
+    const monday = new Date(d);
+    monday.setHours(0, 0, 0, 0);
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    return localDateKey(monday);
+  }
+  return localDateKey(d);
+}
+
+function rangeSeries(segs, range) {
+  const bounds = rangeBounds(range);
+  const end = bounds.to ? new Date(bounds.to) : new Date();
+  end.setHours(0, 0, 0, 0);
+  let start = bounds.from ? new Date(bounds.from) : null;
+  if (!start) {
+    const first = segs.reduce((a, s) => (!a || new Date(s.start) < new Date(a) ? s.start : a), null);
+    start = first ? new Date(first) : new Date(end);
+  }
+  start.setHours(0, 0, 0, 0);
+  if (start > end) start = new Date(end);
+  const endExclusive = new Date(end);
+  endExclusive.setDate(endExclusive.getDate() + 1);
+  const days = Math.round((end - start) / 86400000) + 1;
+  const mode = days <= 31 ? "day" : days <= 180 ? "week" : "month";
+  const cursor = new Date(start);
+  if (mode === "month") cursor.setDate(1);
+  else if (mode === "week") cursor.setDate(cursor.getDate() - ((cursor.getDay() + 6) % 7));
+  const buckets = [];
+  const map = {};
+  while (cursor <= end) {
+    const key = bucketKey(cursor, mode);
+    if (!map[key]) {
+      map[key] = { date: key, label: mode === "month" ? cursor.toLocaleDateString(undefined, { month: "short" }) : localDateKey(cursor).slice(5), seconds: 0 };
+      buckets.push(map[key]);
+    }
+    if (mode === "month") {
+      cursor.setDate(1);
+      cursor.setMonth(cursor.getMonth() + 1);
+    } else {
+      cursor.setDate(cursor.getDate() + (mode === "week" ? 7 : 1));
+    }
+  }
+  segs.forEach(s => {
+    const d = new Date(s.start);
+    if (d < start || d >= endExclusive) return;
+    const b = map[bucketKey(d, mode)];
+    if (b) b.seconds += s.seconds;
+  });
+  return buckets;
+}
+

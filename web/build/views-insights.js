@@ -11,35 +11,6 @@ function insightRange() {
   return renderInsights.range;
 }
 
-function rangeBounds(range) {
-  if (range.from || range.to) {
-    return {
-      from: range.from ? new Date(range.from + "T00:00:00") : null,
-      to: range.to ? new Date(range.to + "T23:59:59") : null
-    };
-  }
-  if (!range.days) return { from: null, to: null };
-  const from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - (range.days - 1));
-  return { from, to: null };
-}
-
-function segmentsInRange(range) {
-  const { from, to } = rangeBounds(range);
-  if (!from && !to) return S.segments;
-  return S.segments.filter(s => {
-    const d = new Date(s.start);
-    if (from && d < from) return false;
-    if (to && d > to) return false;
-    return true;
-  });
-}
-
-function rangeLabel(range) {
-  if (range.from || range.to) return (range.from || "…") + " → " + (range.to || "…");
-  if (!range.days) return "All time";
-  return "Last " + range.days + " days";
-}
-
 function periodPickerHtml(range) {
   const custom = !!(range.from || range.to);
   const seg = `<div class="seg" id="period-seg" role="group" aria-label="Period">
@@ -117,15 +88,22 @@ function renderInsights(view) {
 
   view.innerHTML = `
     ${pageHead("insights", "Insights", total > 0 ? fmtDur(total) + " · " + rangeLabel(range) : "No data", periodPickerHtml(range))}
-    <div class="panel insight-panel">
-      <div class="insight-split">
+    <div class="grid-2">
+      <div class="panel insight-panel">
+        <div class="panel-head">${panelTitle("activity", "Highlights")}</div>
         <div class="insight-list">${lines.map(l => `<div class="insight">${icon(l.icon)}<span>${esc(l.text)}</span></div>`).join("")}</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">${panelTitle("trophy", "Records")}</div>
         <div class="record-grid">
           ${records.map(([label, val]) => `<div class="record"><span class="record-value">${esc(val)}</span><span class="record-label">${esc(label)}</span></div>`).join("")}
         </div>
       </div>
     </div>
-    ${playtimePanelHtml()}
+    <div class="panel">
+      <div class="panel-head">${panelTitle("insights", "Playtime")}<span class="sub">${esc(rangeLabel(range))}</span></div>
+      <div id="insights-playtime"></div>
+    </div>
     <div class="panel">
       <div class="panel-head">${panelTitle("calendar", "Playtime calendar")}<span class="sub">${fmtDur(calTotal)} in the last year</span></div>
       <div id="insights-calendar"></div>
@@ -161,7 +139,7 @@ function renderInsights(view) {
       <div class="row-list" id="insights-genre-legend"></div>
     </div>` : ""}`;
 
-  bindPlaytimePanel(view);
+  CH.bars(view.querySelector("#insights-playtime"), rangeSeries(segs, range));
   CH.calendar(view.querySelector("#insights-calendar"), cal);
   CH.matrix(view.querySelector("#insights-matrix"), WEEKDAYS, 24, cells);
   CH.line(view.querySelector("#insights-monthly"), monthly);
