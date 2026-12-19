@@ -106,26 +106,26 @@ function renderInsights(view) {
   const activeDays = new Set(segs.map(s => dayKey(s.start))).size;
   const avgActive = activeDays ? Math.round(total / activeDays) : 0;
   const monthly = monthlySeries(segs, 12);
-  const lastByGame = {};
-  segs.forEach(s => {
-    const at = new Date(s.start).getTime();
-    if (!lastByGame[s.gameId] || at > lastByGame[s.gameId]) lastByGame[s.gameId] = at;
-  });
-  const recentGames = Object.keys(lastByGame)
-    .sort((a, b) => lastByGame[b] - lastByGame[a])
-    .slice(0, 6)
-    .map(gameById)
-    .filter(Boolean);
+  const records = [
+    ["Best day", bestDay ? fmtDur(bestDay.seconds) : "—"],
+    ["Longest session", longest ? fmtDur(longest.seconds) : "—"],
+    ["Current streak", streak() + (streak() === 1 ? " day" : " days")],
+    ["Longest streak", longestStreak() + (longestStreak() === 1 ? " day" : " days")],
+    ["Active days", String(activeDays)],
+    ["Avg per active day", fmtDur(avgActive)]
+  ];
 
   view.innerHTML = `
     ${pageHead("insights", "Insights", total > 0 ? fmtDur(total) + " · " + rangeLabel(range) : "No data", periodPickerHtml(range))}
     <div class="panel insight-panel">
-      <div class="insight-list">${lines.map(l => `<div class="insight">${icon(l.icon)}<span>${esc(l.text)}</span></div>`).join("")}</div>
+      <div class="insight-split">
+        <div class="insight-list">${lines.map(l => `<div class="insight">${icon(l.icon)}<span>${esc(l.text)}</span></div>`).join("")}</div>
+        <div class="record-grid">
+          ${records.map(([label, val]) => `<div class="record"><span class="record-value">${esc(val)}</span><span class="record-label">${esc(label)}</span></div>`).join("")}
+        </div>
+      </div>
     </div>
-    ${recentGames.length ? `<div class="panel">
-      <div class="panel-head">${panelTitle("library", "Jump back in")}<a class="panel-link" href="#/library">Library${icon("chevronRight", "icon-sm")}</a></div>
-      <div class="cover-strip">${recentGames.map(coverCardHtml).join("")}</div>
-    </div>` : ""}
+    ${playtimePanelHtml()}
     <div class="panel">
       <div class="panel-head">${panelTitle("calendar", "Playtime calendar")}<span class="sub">${fmtDur(calTotal)} in the last year</span></div>
       <div id="insights-calendar"></div>
@@ -159,20 +159,9 @@ function renderInsights(view) {
       <div class="panel-head">${panelTitle("tag", "Genre share")}<span class="sub">By library playtime</span></div>
       <div id="insights-genre"></div>
       <div class="row-list" id="insights-genre-legend"></div>
-    </div>` : ""}
-    <div class="panel">
-      <div class="panel-head">${panelTitle("trophy", "Records")}</div>
-      <div class="row-list">
-        <div class="row"><span class="row-label">${icon("calendar", "icon-sm")}Best day</span><span class="row-num">${bestDay ? esc(bestDay.date) + " · " + fmtDur(bestDay.seconds) : "—"}</span></div>
-        <div class="row"><span class="row-label">${icon("timer", "icon-sm")}Longest session</span><span class="row-num">${longest ? fmtDur(longest.seconds) : "—"}</span></div>
-        <div class="row"><span class="row-label">${icon("flame", "icon-sm")}Current streak</span><span class="row-num">${streak()} ${streak() === 1 ? "day" : "days"}</span></div>
-        <div class="row"><span class="row-label">${icon("flame", "icon-sm")}Longest streak</span><span class="row-num">${longestStreak()} ${longestStreak() === 1 ? "day" : "days"}</span></div>
-        <div class="row"><span class="row-label">${icon("calendar", "icon-sm")}Active days</span><span class="row-num">${activeDays}</span></div>
-        <div class="row"><span class="row-label">${icon("activity", "icon-sm")}Avg per active day</span><span class="row-num">${fmtDur(avgActive)}</span></div>
-        <div class="row"><span class="row-label">${icon("sessions", "icon-sm")}Sessions in period</span><span class="row-num">${segs.length}</span></div>
-      </div>
-    </div>`;
+    </div>` : ""}`;
 
+  bindPlaytimePanel(view);
   CH.calendar(view.querySelector("#insights-calendar"), cal);
   CH.matrix(view.querySelector("#insights-matrix"), WEEKDAYS, 24, cells);
   CH.line(view.querySelector("#insights-monthly"), monthly);
