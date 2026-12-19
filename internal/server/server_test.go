@@ -185,6 +185,12 @@ func TestMetadataSearchPickAndApply(t *testing.T) {
 	if len(search.Results) != 0 {
 		t.Fatalf("search = %+v", search)
 	}
+	if rec := env.do("GET", "/api/steam/detail?source=steam&id=abc", nil); rec.Code != http.StatusBadRequest {
+		t.Fatalf("bad detail id status = %d", rec.Code)
+	}
+	if rec := env.do("GET", "/api/steam/detail?source=steam&id=367520", nil); rec.Code != http.StatusNotImplemented {
+		t.Fatalf("detail without client status = %d", rec.Code)
+	}
 	var picked map[string]any
 	env.decode(env.do("POST", "/api/pick-exe", nil), &picked)
 	if picked["path"] != `C:\Games\Test\test.exe` || picked["cancelled"] != false {

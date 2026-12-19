@@ -18,25 +18,36 @@ function searchRowHtml(r, i) {
 }
 
 function searchDetailHtml(r) {
+  const info = searchDetailInfo(r);
   const lib = libraryGameFor(r);
   const chips = [];
-  if (r.released) chips.push(metaChipHtml("calendar", r.released.slice(0, 4)));
-  if (r.developer) chips.push(metaChipHtml("building", r.developer));
-  if (r.publisher && r.publisher !== r.developer) chips.push(metaChipHtml("building", r.publisher));
-  if (r.genres && r.genres.length) chips.push(metaChipHtml("tag", r.genres.join(", ")));
-  if (r.platforms && r.platforms.length) chips.push(metaChipHtml("monitor", r.platforms.join(", ")));
-  const added = lib
-    ? `<div class="added-row">${lib.status ? statusTag(lib.status) : `<span class="tag">${icon("check", "icon-sm")}In library</span>`}<span class="sub">Already in library</span><button type="button" class="btn btn-ghost btn-sm" id="search-open-game" data-game="${esc(lib.id)}">Open game${icon("chevronRight", "icon-sm")}</button></div>`
-    : `<span class="add-actions-label">Add to library</span><div class="add-actions">${ADD_STATUSES.map(([status, ic, label]) => `<button type="button" class="btn btn-ghost btn-sm" data-add-status="${status}" ${searchState.busy ? "disabled" : ""}>${icon(ic, "icon-sm")}${label}</button>`).join("")}</div>`;
+  if (info.released) chips.push(metaChipHtml("calendar", info.released.slice(0, 4)));
+  if (info.developer) chips.push(metaChipHtml("building", info.developer));
+  if (info.publisher && info.publisher !== info.developer) chips.push(metaChipHtml("building", info.publisher));
+  if (info.genres && info.genres.length) chips.push(metaChipHtml("tag", info.genres.join(", ")));
+  if (info.platforms && info.platforms.length) chips.push(metaChipHtml("monitor", info.platforms.join(", ")));
   const source = r.source === "tgdb"
     ? `<div class="sub">Game data from <a href="https://thegamesdb.net" target="_blank" rel="noopener noreferrer">TheGamesDB</a></div>`
     : `<div class="sub">Game data from <a href="https://store.steampowered.com" target="_blank" rel="noopener noreferrer">Steam</a></div>`;
+  const added = lib
+    ? `<div class="added-row">${lib.status ? statusTag(lib.status) : `<span class="tag">${icon("check", "icon-sm")}In library</span>`}<span class="sub">Already in library</span><button type="button" class="btn btn-ghost btn-sm" id="search-open-game" data-game="${esc(lib.id)}">Open game${icon("chevronRight", "icon-sm")}</button></div>`
+    : `<div class="field search-exe-field">
+         <label for="search-exe">Executable to monitor (optional)</label>
+         <div class="input-row">
+           <input class="input" id="search-exe" placeholder="C:\\Games\\Game\\game.exe" value="${esc(searchState.exePath)}">
+           <button type="button" class="btn btn-ghost" id="search-exe-browse">${icon("folder")}Browse</button>
+         </div>
+       </div>
+       <span class="add-actions-label">Add to library</span>
+       <div class="add-actions">${ADD_STATUSES.map(([status, ic, label]) => `<button type="button" class="btn btn-ghost btn-sm" data-add-status="${status}" ${searchState.busy ? "disabled" : ""}>${icon(ic, "icon-sm")}${label}</button>`).join("")}</div>`;
   return `<button type="button" class="btn btn-ghost btn-sm search-back" id="search-back">${icon("arrowLeft", "icon-sm")}Results</button>
     <div class="search-detail">
-      ${metadataCoverHtml(r, "search-detail-cover")}
+      ${metadataCoverHtml(info, "search-detail-cover")}
       <div class="search-detail-info">
-        <h2>${esc(r.name)}</h2>
+        <h2>${esc(info.name)}</h2>
         ${chips.length ? `<div class="meta-chips">${chips.join("")}</div>` : ""}
+        ${searchState.detailLoading ? `<div class="sub">Loading details…</div>` : ""}
+        ${info.description ? `<p class="search-detail-desc">${esc(info.description)}</p>` : ""}
         ${source}
         ${added}
       </div>
@@ -72,7 +83,12 @@ function renderSearchBody() {
 function bindSearchBody(body) {
   body.querySelectorAll("img").forEach(img => img.addEventListener("error", () => img.remove()));
   const back = body.querySelector("#search-back");
-  if (back) back.addEventListener("click", () => { searchState.selected = null; renderSearchBody(); });
+  if (back) back.addEventListener("click", () => {
+    searchState.selected = null;
+    searchState.detail = null;
+    searchState.detailLoading = false;
+    renderSearchBody();
+  });
   const open = body.querySelector("#search-open-game");
   if (open) open.addEventListener("click", () => {
     const id = open.dataset.game;
@@ -83,24 +99,37 @@ function bindSearchBody(body) {
     const r = searchState.results[Number(btn.dataset.row)];
     if (!r) return;
     searchState.selected = r;
-    renderSearchBody();
+    searchState.exePath = "";
+    loadSearchDetail(r);
   }));
   body.querySelectorAll("[data-quick]").forEach(btn => btn.addEventListener("click", () => {
     const r = searchState.results[Number(btn.dataset.quick)];
-    if (r) addMetadataResult(r, "wishlist");
+    if (r) addMetadataResult(r, "wishlist", "");
   }));
   body.querySelectorAll("[data-add-status]").forEach(btn => btn.addEventListener("click", () => {
-    if (searchState.selected) addMetadataResult(searchState.selected, btn.dataset.addStatus);
+    if (searchState.selected) addMetadataResult(searchState.selected, btn.dataset.addStatus, searchState.exePath);
   }));
+  const exeInput = body.querySelector("#search-exe");
+  if (exeInput) exeInput.addEventListener("input", () => { searchState.exePath = exeInput.value; });
+  const browse = body.querySelector("#search-exe-browse");
+  if (browse) browse.addEventListener("click", async () => {
+    try {
+      const picked = await api("POST", "/api/pick-exe", {});
+      if (picked && picked.path) {
+        searchState.exePath = picked.path;
+        if (exeInput) exeInput.value = picked.path;
+      }
+    } catch (err) { alert(err.message); }
+  });
 }
 
-async function addMetadataResult(result, status) {
+async function addMetadataResult(result, status, exePath) {
   if (searchState.busy) return;
   searchState.busy = true;
   const wasDetail = searchState.selected === result;
   renderSearchBody();
   try {
-    await api("POST", "/api/steam/add", { result, status });
+    await api("POST", "/api/steam/add", { result, status, exePath: exePath || "" });
     await load();
     searchState.busy = false;
     if (wasDetail) searchState.selected = result;

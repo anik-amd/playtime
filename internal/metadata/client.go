@@ -18,15 +18,16 @@ const (
 )
 
 type Result struct {
-	Source    string   `json:"source"`
-	SourceID  int64    `json:"sourceId"`
-	Name      string   `json:"name"`
-	Genres    []string `json:"genres,omitempty"`
-	Platforms []string `json:"platforms,omitempty"`
-	Developer string   `json:"developer,omitempty"`
-	Publisher string   `json:"publisher,omitempty"`
-	Released  string   `json:"released,omitempty"`
-	CoverURL  string   `json:"coverUrl,omitempty"`
+	Source      string   `json:"source"`
+	SourceID    int64    `json:"sourceId"`
+	Name        string   `json:"name"`
+	Description string   `json:"description,omitempty"`
+	Genres      []string `json:"genres,omitempty"`
+	Platforms   []string `json:"platforms,omitempty"`
+	Developer   string   `json:"developer,omitempty"`
+	Publisher   string   `json:"publisher,omitempty"`
+	Released    string   `json:"released,omitempty"`
+	CoverURL    string   `json:"coverUrl,omitempty"`
 }
 
 type Client struct {
@@ -68,6 +69,9 @@ func (c *Client) Search(ctx context.Context, query string) ([]Result, error) {
 	}
 	if c.RetroEnabled() {
 		if retro, err := c.tgdbSearch(ctx, query); err == nil {
+			if len(retro) > steamResultLimit {
+				retro = retro[:steamResultLimit]
+			}
 			results = append(results, retro...)
 		}
 	}

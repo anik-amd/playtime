@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"html"
 	"net/url"
 	"sort"
 	"strconv"
@@ -43,10 +44,13 @@ type steamSearchPayload struct {
 }
 
 type steamAppData struct {
-	Developers []string       `json:"developers"`
-	Publishers []string       `json:"publishers"`
-	Platforms  steamPlatforms `json:"platforms"`
-	Genres     []struct {
+	Name                string         `json:"name"`
+	ShortDescription    string         `json:"short_description"`
+	DetailedDescription string         `json:"detailed_description"`
+	Developers          []string       `json:"developers"`
+	Publishers          []string       `json:"publishers"`
+	Platforms           steamPlatforms `json:"platforms"`
+	Genres              []struct {
 		Description string `json:"description"`
 	} `json:"genres"`
 	ReleaseDate struct {
@@ -92,7 +96,7 @@ func (c *Client) steamDetail(ctx context.Context, id int64) (Result, error) {
 	key := strconv.FormatInt(id, 10)
 	q := url.Values{}
 	q.Set("appids", key)
-	q.Set("filters", "genres,release_date,developers,publishers,platforms")
+	q.Set("filters", "basic,genres,release_date,developers,publishers,platforms")
 	var payload map[string]struct {
 		Success bool            `json:"success"`
 		Data    json.RawMessage `json:"data"`
@@ -109,10 +113,12 @@ func (c *Client) steamDetail(ctx context.Context, id int64) (Result, error) {
 		return Result{}, err
 	}
 	res := Result{
-		Source:    SourceSteam,
-		SourceID:  id,
-		Platforms: data.Platforms.names(),
-		CoverURL:  steamCoverURL(id),
+		Source:      SourceSteam,
+		SourceID:    id,
+		Name:        strings.TrimSpace(data.Name),
+		Description: steamDescription(data),
+		Platforms:   data.Platforms.names(),
+		CoverURL:    steamCoverURL(id),
 	}
 	if len(data.Developers) > 0 {
 		res.Developer = data.Developers[0]
@@ -150,4 +156,44 @@ func normalizeReleased(raw string) string {
 		}
 	}
 	return ""
+}
+
+func steamDescription(d steamAppData) string {
+	if s := strings.TrimSpace(d.ShortDescription); s != "" {
+		return s
+	}
+	return truncateText(plainText(d.DetailedDescription), 600)
+}
+
+func plainText(raw string) string {
+	var b strings.Builder
+	for i := 0; i < len(raw); {
+		if raw[i] == '<' {
+			end := strings.IndexByte(raw[i:], '>')
+			if end < 0 {
+				break
+			}
+			tag := raw[i+1 : i+end]
+			if tag != "" && tag[0] != '/' && b.Len() > 0 {
+				b.WriteByte(' ')
+			}
+			i += end + 1
+			continue
+		}
+		b.WriteByte(raw[i])
+		i++
+	}
+	return strings.Join(strings.Fields(html.UnescapeString(b.String())), " ")
+}
+
+func truncateText(s string, max int) string {
+	runes := []rune(s)
+	if len(runes) <= max {
+		return s
+	}
+	cut := string(runes[:max])
+	if i := strings.LastIndexByte(cut, ' '); i > 0 {
+		cut = cut[:i]
+	}
+	return strings.TrimSpace(cut) + "…"
 }

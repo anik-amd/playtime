@@ -65,6 +65,7 @@ func TestSteamDetailParsesFields(t *testing.T) {
 			return
 		}
 		_, _ = w.Write([]byte(`{"367520": {"success": true, "data": {
+			"name": "Hollow Knight", "short_description": "A bug adventure.",
 			"developers": ["Team Cherry"], "publishers": ["Team Cherry Sales"],
 			"platforms": {"windows": true, "mac": true, "linux": false},
 			"genres": [{"id": "25", "description": "Adventure"}, {"id": "1", "description": "Action"}],
@@ -77,6 +78,9 @@ func TestSteamDetailParsesFields(t *testing.T) {
 	}
 	if res.Source != SourceSteam || res.SourceID != 367520 {
 		t.Fatalf("identity = %+v", res)
+	}
+	if res.Name != "Hollow Knight" || res.Description != "A bug adventure." {
+		t.Fatalf("text = %+v", res)
 	}
 	if res.Developer != "Team Cherry" || res.Publisher != "Team Cherry Sales" {
 		t.Fatalf("companies = %+v", res)

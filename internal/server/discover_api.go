@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"playtime/internal/metadata"
@@ -13,14 +14,15 @@ import (
 
 func metadataFromResult(res metadata.Result, coverFile string) store.Metadata {
 	return store.Metadata{
-		Source:    res.Source,
-		SourceID:  res.SourceID,
-		Genres:    res.Genres,
-		Platforms: res.Platforms,
-		Developer: res.Developer,
-		Publisher: res.Publisher,
-		Released:  res.Released,
-		CoverFile: coverFile,
+		Source:      res.Source,
+		SourceID:    res.SourceID,
+		Description: res.Description,
+		Genres:      res.Genres,
+		Platforms:   res.Platforms,
+		Developer:   res.Developer,
+		Publisher:   res.Publisher,
+		Released:    res.Released,
+		CoverFile:   coverFile,
 	}
 }
 
@@ -49,8 +51,9 @@ func validAddStatus(status store.GameStatus) bool {
 
 func (s *Server) handleMetadataAdd(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Result metadata.Result  `json:"result"`
-		Status store.GameStatus `json:"status"`
+		Result  metadata.Result  `json:"result"`
+		Status  store.GameStatus `json:"status"`
+		ExePath string           `json:"exePath"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid body")
@@ -79,11 +82,14 @@ func (s *Server) handleMetadataAdd(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	coverFile, coverErr := s.downloadCover(r.Context(), res.CoverURL)
+	exePath := strings.TrimSpace(body.ExePath)
 	g := store.Game{
 		ID:        store.NewID(),
 		Name:      res.Name,
 		Status:    body.Status,
 		CreatedAt: time.Now().UTC(),
+		ExePath:   exePath,
+		Installed: exePath != "",
 		Metadata:  metadataFromResult(res, coverFile),
 	}
 	if err := s.opts.Store.SaveGame(g); err != nil {

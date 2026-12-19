@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,6 +29,9 @@ func mergeMetadata(base, detail metadata.Result) metadata.Result {
 	base.SourceID = detail.SourceID
 	if detail.Name != "" {
 		base.Name = detail.Name
+	}
+	if detail.Description != "" {
+		base.Description = detail.Description
 	}
 	if len(detail.Genres) > 0 {
 		base.Genres = detail.Genres
@@ -82,6 +86,26 @@ func (s *Server) handleMetadataSearch(w http.ResponseWriter, r *http.Request) {
 		results = found
 	}
 	writeJSON(w, map[string]any{"results": results})
+}
+
+func (s *Server) handleMetadataDetail(w http.ResponseWriter, r *http.Request) {
+	source := strings.TrimSpace(r.URL.Query().Get("source"))
+	id, err := strconv.ParseInt(r.URL.Query().Get("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "invalid id")
+		return
+	}
+	client := s.metadataClient()
+	if client == nil {
+		writeError(w, http.StatusNotImplemented, "metadata not available")
+		return
+	}
+	res, err := client.Detail(r.Context(), source, id)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, res)
 }
 
 func (s *Server) handleMetadataApply(w http.ResponseWriter, r *http.Request) {

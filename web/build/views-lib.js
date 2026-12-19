@@ -59,13 +59,12 @@ function renderLibrary(view) {
   const installedCount = S.games.filter(g => g.installed).length;
   const opts = (list, label) => `<option value="">${label}</option>` + list.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
   const stored = libraryFilter;
-  const addBtn = `<button class="btn" id="add-game-btn">${icon("plus")}Add game</button>`;
   const sub = `${S.games.length} ${S.games.length === 1 ? "game" : "games"} · ${installedCount} installed`;
   const tabsHtml = `<div class="lib-tabs" role="tablist" aria-label="Library">
     ${LIB_TABS.map(([value, label]) => `<button type="button" class="lib-tab ${tab === value ? "on" : ""}" role="tab" aria-selected="${tab === value}" data-tab="${value}">${esc(label)}<span class="lib-tab-count">${counts[value]}</span></button>`).join("")}
   </div>`;
   view.innerHTML = `
-    ${pageHead("library", "Library", sub, addBtn)}
+    ${pageHead("library", "Library", sub)}
     ${tabsHtml}
     <div class="filters">
       <div class="search-box">${icon("search")}<input class="input" id="f-q" placeholder="Search games" value="${esc(stored.q)}" aria-label="Search games"></div>
@@ -167,6 +166,5 @@ function renderLibrary(view) {
     if (!el) return;
     el.addEventListener(el === q ? "input" : "change", draw);
   });
-  view.querySelector("#add-game-btn").addEventListener("click", () => openGameDialog());
   draw();
 }

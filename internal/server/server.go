@@ -55,6 +55,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/sessions/{id}", s.handleDeleteSession)
 	mux.HandleFunc("POST /api/launch", s.handleLaunch)
 	mux.HandleFunc("GET /api/steam/search", s.handleMetadataSearch)
+	mux.HandleFunc("GET /api/steam/detail", s.handleMetadataDetail)
 	mux.HandleFunc("POST /api/steam/apply", s.handleMetadataApply)
 	mux.HandleFunc("POST /api/steam/add", s.handleMetadataAdd)
 	mux.HandleFunc("POST /api/pick-exe", s.handlePickExe)

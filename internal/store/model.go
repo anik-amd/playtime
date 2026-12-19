@@ -23,14 +23,15 @@ const (
 )
 
 type Metadata struct {
-	Source    string   `json:"source,omitempty"`
-	SourceID  int64    `json:"sourceId,omitempty"`
-	Genres    []string `json:"genres,omitempty"`
-	Platforms []string `json:"platforms,omitempty"`
-	Developer string   `json:"developer,omitempty"`
-	Publisher string   `json:"publisher,omitempty"`
-	Released  string   `json:"released,omitempty"`
-	CoverFile string   `json:"coverFile,omitempty"`
+	Source      string   `json:"source,omitempty"`
+	SourceID    int64    `json:"sourceId,omitempty"`
+	Description string   `json:"description,omitempty"`
+	Genres      []string `json:"genres,omitempty"`
+	Platforms   []string `json:"platforms,omitempty"`
+	Developer   string   `json:"developer,omitempty"`
+	Publisher   string   `json:"publisher,omitempty"`
+	Released    string   `json:"released,omitempty"`
+	CoverFile   string   `json:"coverFile,omitempty"`
 }
 
 type Game struct {

@@ -2,12 +2,20 @@ function metaChipHtml(iconName, text) {
   return `<span class="meta-chip">${icon(iconName, "icon-sm")}<span>${esc(text)}</span></span>`;
 }
 
+let detailTab = "details";
+let detailTabGame = "";
+
 function renderDetail(view, id) {
   const g = gameById(id);
   if (!g) {
     view.innerHTML = `<div class="panel">${emptyHtml("library", "Game not found")}</div>`;
     return;
   }
+  if (detailTabGame !== id) {
+    detailTab = "details";
+    detailTabGame = id;
+  }
+  const tab = detailTab === "stats" ? "stats" : "details";
   const segs = S.segments.filter(s => s.gameId === id).sort((a, b) => new Date(b.start) - new Date(a.start));
   const journals = S.journals.filter(j => j.gameId === id).sort((a, b) => new Date(b.datePlayed) - new Date(a.datePlayed));
   const total = segs.reduce((a, s) => a + s.seconds, 0);
@@ -18,6 +26,7 @@ function renderDetail(view, id) {
   const metaChips = [];
   if (meta.released) metaChips.push(metaChipHtml("calendar", meta.released.slice(0, 4)));
   if (meta.developer) metaChips.push(metaChipHtml("building", meta.developer));
+  if (meta.publisher && meta.publisher !== meta.developer) metaChips.push(metaChipHtml("building", meta.publisher));
   if (meta.genres && meta.genres.length) metaChips.push(metaChipHtml("tag", meta.genres.join(", ")));
   if (meta.platforms && meta.platforms.length) metaChips.push(metaChipHtml("monitor", meta.platforms.join(", ")));
 
@@ -34,14 +43,25 @@ function renderDetail(view, id) {
   segs.forEach(s => { const k = dayKey(s.start); if (dmap[k]) dmap[k].seconds += s.seconds; });
   const dailyForGame = daily.map(d => ({ date: d.date, label: d.label, seconds: dmap[d.date].seconds }));
 
-  view.innerHTML = `
-    <a class="back-link" href="#/library">${icon("arrowLeft", "icon-sm")}Library</a>
+  const sourceLine = meta.source === "tgdb"
+    ? `<div class="sub">Game data from <a href="https://thegamesdb.net" target="_blank" rel="noopener noreferrer">TheGamesDB</a></div>`
+    : meta.source === "steam"
+      ? `<div class="sub">Game data from <a href="https://store.steampowered.com" target="_blank" rel="noopener noreferrer">Steam</a></div>`
+      : "";
+
+  const tabsHtml = `<div class="detail-tabs" role="tablist" aria-label="Game">
+    <button type="button" class="detail-tab ${tab === "details" ? "on" : ""}" role="tab" aria-selected="${tab === "details"}" data-detail-tab="details">${icon("journal", "icon-sm")}Details</button>
+    <button type="button" class="detail-tab ${tab === "stats" ? "on" : ""}" role="tab" aria-selected="${tab === "stats"}" data-detail-tab="stats">${icon("insights", "icon-sm")}Stats</button>
+  </div>`;
+
+  const detailsHtml = `
     <div class="detail-head">
       <div class="detail-cover">${cover}</div>
       <div class="detail-info">
         <div class="detail-title"><h1>${esc(g.name)}</h1>${statusTag(g.status)}</div>
         ${metaChips.length ? `<div class="meta-chips">${metaChips.join("")}</div>` : ""}
-        ${meta.source ? `<div class="sub">Game data from ${meta.source === "tgdb" ? `<a href="https://thegamesdb.net" target="_blank" rel="noopener noreferrer">TheGamesDB</a>` : `<a href="https://store.steampowered.com" target="_blank" rel="noopener noreferrer">Steam</a>`}</div>` : ""}
+        ${meta.description ? `<p class="detail-desc">${esc(meta.description)}</p>` : ""}
+        ${sourceLine}
         <div class="editor">
           <div class="editor-block">
             <span class="editor-label">Rating</span>
@@ -61,6 +81,12 @@ function renderDetail(view, id) {
         ${dateChips.length ? `<div class="meta-chips">${dateChips.join("")}</div>` : ""}
       </div>
     </div>
+    <div class="panel">
+      <div class="panel-head">${panelTitle("journal", "Journal")}<span class="sub">${journals.length} ${journals.length === 1 ? "entry" : "entries"}</span></div>
+      <div id="detail-journal"></div>
+    </div>`;
+
+  const statsHtml = `
     <div class="kpis">
       ${kpi("Total", fmtDur(total), "", "timer")}
       ${kpi("Sessions", String(segs.length), "", "sessions")}
@@ -71,18 +97,42 @@ function renderDetail(view, id) {
       <div class="panel-head">${panelTitle("insights", "Last 30 days")}</div>
       <div id="detail-bars"></div>
     </div>
-    <div class="grid-2">
-      <div class="panel">
-        <div class="panel-head">${panelTitle("journal", "Journal")}<span class="sub">${journals.length} ${journals.length === 1 ? "entry" : "entries"}</span></div>
-        <div id="detail-journal"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-head">${panelTitle("sessions", "Sessions")}<span class="sub">${segs.length === 1 ? "1 session" : segs.length + " sessions"}</span></div>
-        <div id="detail-sessions"></div>
-      </div>
+    <div class="panel">
+      <div class="panel-head">${panelTitle("sessions", "Sessions")}<span class="sub">${segs.length === 1 ? "1 session" : segs.length + " sessions"}</span></div>
+      <div id="detail-sessions"></div>
     </div>`;
 
-  CH.bars(view.querySelector("#detail-bars"), dailyForGame);
+  view.innerHTML = `
+    <a class="back-link" href="#/library">${icon("arrowLeft", "icon-sm")}Library</a>
+    ${tabsHtml}
+    ${tab === "details" ? detailsHtml : statsHtml}`;
+
+  view.querySelectorAll("[data-detail-tab]").forEach(b => b.addEventListener("click", () => {
+    detailTab = b.dataset.detailTab;
+    renderDetail(view, id);
+  }));
+
+  if (tab === "stats") {
+    CH.bars(view.querySelector("#detail-bars"), dailyForGame);
+    const sEl = view.querySelector("#detail-sessions");
+    if (!segs.length) sEl.innerHTML = emptyHtml("sessions", "No sessions yet");
+    else sEl.innerHTML = segs.slice(0, 50).map(s => `
+      <div class="row">
+        <div class="row-main">
+          <span class="row-name">${esc(fmtDateTime(s.start))}</span>
+          <span class="row-sub">${sourceLabel(s.source)}</span>
+        </div>
+        <div class="row-end">
+          <span class="row-num">${fmtDur(s.seconds)}</span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-del-session="${esc(s.id)}" aria-label="Delete session" title="Delete session">${icon("trash", "icon-sm")}</button>
+        </div>
+      </div>`).join("");
+    sEl.querySelectorAll("[data-del-session]").forEach(b => b.addEventListener("click", async () => {
+      await api("DELETE", "/api/sessions/" + b.dataset.delSession);
+      await load();
+    }));
+    return;
+  }
 
   view.querySelectorAll("#rating-stars .star").forEach(st => st.addEventListener("click", async () => {
     const r = Number(st.dataset.star);
@@ -124,23 +174,5 @@ function renderDetail(view, id) {
   jEl.querySelectorAll("[data-edit-journal]").forEach(b => b.addEventListener("click", () => {
     const j = journals.find(x => x.id === b.dataset.editJournal);
     openJournalDialog(g.id, j);
-  }));
-
-  const sEl = view.querySelector("#detail-sessions");
-  if (!segs.length) sEl.innerHTML = emptyHtml("sessions", "No sessions yet");
-  else sEl.innerHTML = segs.slice(0, 20).map(s => `
-    <div class="row">
-      <div class="row-main">
-        <span class="row-name">${esc(fmtDateTime(s.start))}</span>
-        <span class="row-sub">${sourceLabel(s.source)}</span>
-      </div>
-      <div class="row-end">
-        <span class="row-num">${fmtDur(s.seconds)}</span>
-        <button class="btn btn-ghost btn-icon btn-sm" data-del-session="${esc(s.id)}" aria-label="Delete session" title="Delete session">${icon("trash", "icon-sm")}</button>
-      </div>
-    </div>`).join("");
-  sEl.querySelectorAll("[data-del-session]").forEach(b => b.addEventListener("click", async () => {
-    await api("DELETE", "/api/sessions/" + b.dataset.delSession);
-    await load();
   }));
 }

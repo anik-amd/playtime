@@ -45,6 +45,9 @@
 .search-detail-info h2 { font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 6px; }
 .search-section { margin: 14px 0 2px; padding: 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cds-text-secondary); font-weight: 600; }
 .search-section:first-child { margin-top: 4px; }
+.search-detail-desc { color: var(--cds-text-secondary); font-size: 13px; line-height: 1.55; margin: 10px 0; max-width: 70ch; }
+.search-exe-field { margin: 16px 0 4px; }
+.search-exe-field .input-row { max-width: 560px; }
 .search-back { margin-bottom: 4px; }
 .add-actions-label { display: block; margin: 16px 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cds-text-secondary); font-weight: 600; }
 .add-actions { display: flex; flex-wrap: wrap; gap: 8px; }

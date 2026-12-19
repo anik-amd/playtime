@@ -17,6 +17,7 @@ type tgdbPayload struct {
 			Title       string `json:"game_title"`
 			ReleaseDate string `json:"release_date"`
 			Platform    int64  `json:"platform"`
+			Overview    string `json:"overview"`
 		} `json:"games"`
 	} `json:"data"`
 	Include struct {
@@ -80,11 +81,12 @@ func (p tgdbPayload) results() []Result {
 			continue
 		}
 		res := Result{
-			Source:   SourceTGDB,
-			SourceID: g.ID,
-			Name:     title,
-			Released: strings.TrimSpace(g.ReleaseDate),
-			CoverURL: p.coverURL(g.ID),
+			Source:      SourceTGDB,
+			SourceID:    g.ID,
+			Name:        title,
+			Description: strings.TrimSpace(g.Overview),
+			Released:    strings.TrimSpace(g.ReleaseDate),
+			CoverURL:    p.coverURL(g.ID),
 		}
 		if name := p.platformName(g.Platform); name != "" {
 			res.Platforms = []string{name}

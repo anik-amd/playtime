@@ -1,4 +1,4 @@
-let searchState = { query: "", results: [], selected: null, loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
+let searchState = { query: "", results: [], selected: null, detail: null, detailLoading: false, exePath: "", loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
 
 const ADD_STATUSES = [
   ["wishlist", "bookmark", "Wishlist"],
@@ -7,6 +7,10 @@ const ADD_STATUSES = [
   ["paused", "pause", "Paused"],
   ["abandoned", "close", "Abandoned"]
 ];
+
+function emptySearchState() {
+  return { query: "", results: [], selected: null, detail: null, detailLoading: false, exePath: "", loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
+}
 
 function libraryGameFor(r) {
   return S.games.find(g => g.metadata && g.metadata.source === r.source && Number(g.metadata.sourceId) === Number(r.sourceId));
@@ -29,6 +33,22 @@ function metadataCoverHtml(r, cls) {
   return `<div class="${cls}"><span>${esc(gameInitials(r.name))}</span>${img}</div>`;
 }
 
+function mergeDetail(base, detail) {
+  if (!detail || detail.source !== base.source || Number(detail.sourceId) !== Number(base.sourceId)) return base;
+  const out = { ...base };
+  ["name", "description", "developer", "publisher", "released", "coverUrl"].forEach(key => {
+    if (detail[key]) out[key] = detail[key];
+  });
+  ["genres", "platforms"].forEach(key => {
+    if (detail[key] && detail[key].length) out[key] = detail[key];
+  });
+  return out;
+}
+
+function searchDetailInfo(r) {
+  return mergeDetail(r, searchState.detail);
+}
+
 function openSearchDialog() {
   const existing = document.querySelector(".search-dialog");
   if (existing) {
@@ -38,7 +58,7 @@ function openSearchDialog() {
   }
   closeDialog();
   if (searchState.timer) clearTimeout(searchState.timer);
-  searchState = { query: "", results: [], selected: null, loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
+  searchState = emptySearchState();
   const bd = document.createElement("div");
   bd.className = "dialog-backdrop";
   bd.innerHTML = `<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search games">
@@ -83,6 +103,9 @@ function closeSearchDialog() {
 function onSearchInput(e) {
   searchState.query = e.target.value;
   searchState.selected = null;
+  searchState.detail = null;
+  searchState.detailLoading = false;
+  searchState.exePath = "";
   if (searchState.timer) clearTimeout(searchState.timer);
   searchState.seq++;
   const q = searchState.query.trim();
@@ -109,6 +132,7 @@ async function runSearch() {
   searchState.searched = false;
   searchState.error = "";
   searchState.selected = null;
+  searchState.detail = null;
   renderSearchBody();
   try {
     const res = await api("GET", "/api/steam/search?q=" + encodeURIComponent(q));
@@ -123,5 +147,20 @@ async function runSearch() {
     searchState.error = err.message || "Search failed";
     searchState.results = [];
   }
+  renderSearchBody();
+}
+
+async function loadSearchDetail(r) {
+  const id = searchState.seq;
+  searchState.detail = null;
+  searchState.detailLoading = true;
+  renderSearchBody();
+  let detail = null;
+  try {
+    detail = await api("GET", "/api/steam/detail?source=" + encodeURIComponent(r.source) + "&id=" + encodeURIComponent(r.sourceId));
+  } catch {}
+  if (id !== searchState.seq || searchState.selected !== r) return;
+  searchState.detail = detail;
+  searchState.detailLoading = false;
   renderSearchBody();
 }
