@@ -59,7 +59,15 @@ var (
 	procSetWindowRgn        = user32.NewProc("SetWindowRgn")
 	procSetForegroundWindow = user32.NewProc("SetForegroundWindow")
 	procGetCursorPos        = user32.NewProc("GetCursorPos")
+	procSetCapture          = user32.NewProc("SetCapture")
+	procReleaseCapture      = user32.NewProc("ReleaseCapture")
+	procLoadCursorW         = user32.NewProc("LoadCursorW")
 )
+
+func arrowCursor() uintptr {
+	c, _, _ := procLoadCursorW.Call(0, 32512)
+	return c
+}
 
 func ensureMenuClass() {
 	menuClassOnce.Do(func() {
@@ -70,6 +78,7 @@ func ensureMenuClass() {
 			Style:     0x00020000,
 			WndProc:   menuCallback,
 			Instance:  hInstance,
+			Cursor:    arrowCursor(),
 			ClassName: className,
 		}
 		procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
@@ -110,6 +119,7 @@ func hideMenu() {
 	if menu.hwnd != 0 {
 		hwnd := menu.hwnd
 		menu.hwnd = 0
+		procReleaseCapture.Call()
 		procDestroyWindow.Call(hwnd)
 	}
 }
@@ -186,6 +196,7 @@ func (t *Tray) showMenu(owner uintptr) {
 	procSetWindowRgn.Call(hwnd, rgn, 1)
 	procShowWindow.Call(hwnd, swShow)
 	procSetForegroundWindow.Call(hwnd)
+	procSetCapture.Call(hwnd)
 	procInvalidateRect.Call(hwnd, 0, 0)
 }
 
@@ -210,10 +221,15 @@ func menuWindowProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		}
 		return 0
 	case wmLButtonUp:
+		x := int32(int16(uint16(lparam)))
 		y := int32(int16(uint16(lparam >> 16)))
+		var rc rect
+		procGetClientRect.Call(hwnd, uintptr(unsafe.Pointer(&rc)))
 		action := 0
-		if i := menuItemAt(y); i >= 0 {
-			action = menu.items[i].action
+		if x >= 0 && y >= 0 && x < rc.Right && y < rc.Bottom {
+			if i := menuItemAt(y); i >= 0 {
+				action = menu.items[i].action
+			}
 		}
 		closeMenu(hwnd, action)
 		return 0
