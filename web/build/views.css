@@ -179,6 +179,10 @@
 .dialog-body { padding: 18px 20px 20px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--cds-border-subtle); }
 .dialog-text { color: var(--cds-text-secondary); font-size: 13.5px; line-height: 1.55; margin: 0 0 4px; max-width: 62ch; }
+.meta-row { cursor: pointer; padding: 6px; border-radius: 6px; transition: background var(--t-fast) var(--ease); }
+.meta-row:hover { background: var(--cds-layer-hover); }
+.meta-row.selected { background: var(--cds-layer-selected); }
+.meta-row:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
 .dialog-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .dialog-fact { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 6px; background: var(--cds-layer-02); border: 1px solid var(--cds-border-subtle); color: var(--cds-text-primary); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
 .input-row { display: flex; gap: 8px; }
@@ -201,7 +205,7 @@
 
 .status-picker { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; flex-wrap: wrap; }
 .status-options { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; }
-.status-options .status-btn { max-width: 160px; transition: max-width var(--t-ui) var(--ease), opacity var(--t-fast) var(--ease), padding var(--t-ui) var(--ease), transform var(--t-ui) var(--ease), background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.status-options .status-btn { max-width: 160px; transition: max-width var(--t-ui) var(--ease), opacity var(--t-fast) var(--ease), padding var(--t-ui) var(--ease), transform var(--t-ui) var(--ease), background var(--t-ui) var(--ease), color var(--t-ui) var(--ease); }
 .status-picker:not(:hover):not(:has(:focus-visible)) .status-options .status-btn:not(.on) { max-width: 0; opacity: 0; padding-left: 0; padding-right: 0; overflow: hidden; transform: scale(0.9); pointer-events: none; }
 .status-picker:hover .status-options .status-btn,
 .status-picker:has(:focus-visible) .status-options .status-btn { transition-delay: calc(var(--i, 0) * 26ms); }
