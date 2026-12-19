@@ -90,3 +90,6 @@
   .setting-control { flex-wrap: wrap; }
   .setting-control .input, .setting-control .select, .setting-control .input-text { width: 100%; }
 }
+@media (max-width: 900px) {
+  .journal-list { grid-template-columns: minmax(0, 1fr); }
+}

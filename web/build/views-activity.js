@@ -8,41 +8,12 @@ function dayHeading(key) {
   return long;
 }
 
-function openJournalDialog(gameId, existing) {
-  const j = existing || {};
-  const dateVal = j.datePlayed ? new Date(j.datePlayed).toISOString().slice(0, 10) : localDateKey(new Date());
-  const timeVal = j.datePlayed ? new Date(j.datePlayed).toTimeString().slice(0, 5) : new Date().toTimeString().slice(0, 5);
-  openDialog("Edit journal", `
-    <div class="grid-2">
-      <div class="field"><label>Date played</label><input class="input" name="datePlayed" type="date" required value="${dateVal}"></div>
-      <div class="field"><label>Time</label><input class="input" name="time" type="time" value="${timeVal}"></div>
-    </div>
-    <div class="field"><label>Body</label><textarea class="textarea" name="body" rows="8">${esc(j.body || "")}</textarea></div>
-    <div class="dialog-actions">
-      <button type="button" class="btn btn-ghost" id="dlg-cancel">${icon("close")}Cancel</button>
-      <button type="submit" class="btn">${icon("check")}Save</button>
-    </div>`, async fd => {
-    const date = String(fd.get("datePlayed"));
-    const time = String(fd.get("time") || "00:00");
-    const body = {
-      id: j.id || "",
-      datePlayed: new Date(date + "T" + time + ":00").toISOString(),
-      body: String(fd.get("body") || ""),
-      createdAt: j.createdAt,
-    };
-    await api("POST", `/api/games/${gameId}/journal`, body);
-    await load();
-  }, { icon: "edit" });
-  const cancel = document.getElementById("dlg-cancel");
-  if (cancel) cancel.addEventListener("click", closeDialog);
-}
-
 function renderJournal(view) {
   const entries = [...S.journals].sort((a, b) => new Date(b.datePlayed) - new Date(a.datePlayed));
   const addBtn = `<button class="btn" id="add-entry-btn" ${S.games.length ? "" : "disabled"}>${icon("plus")}Entry</button>`;
   view.innerHTML = `
     ${pageHead("journal", "Journal", `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`, addBtn)}
-    <div id="journal-list"></div>`;
+    <div class="journal-list" id="journal-list"></div>`;
   const add = view.querySelector("#add-entry-btn");
   if (add) add.addEventListener("click", () => openEntryDialog());
   const el = view.querySelector("#journal-list");
@@ -54,11 +25,17 @@ function renderJournal(view) {
       <div class="journal-meta">
         <span class="journal-game">${gameThumb(j.gameId, "game-thumb-sm")}${esc(name)}</span>
         <span class="journal-date">${icon("calendar", "icon-sm")}${esc(fmtDate(j.datePlayed))} · ${esc(fmtTime(j.datePlayed))}</span>
+        <button class="btn btn-ghost btn-icon btn-sm journal-edit" data-edit-journal="${esc(j.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>
       </div>
       <div class="md-body">${MD.render(j.body || "")}</div>
     </article>`;
   }).join("");
   bindActivate(el, "[data-goto]", n => navTo("#/game/" + n.dataset.goto));
+  el.querySelectorAll("[data-edit-journal]").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation();
+    const j = entries.find(x => x.id === b.dataset.editJournal);
+    if (j) openEntryDialog(j.gameId, { journal: j });
+  }));
 }
 
 function renderSessions(view) {
@@ -92,18 +69,15 @@ function renderSessions(view) {
           </div>
           <div class="row-end">
             <span class="row-num">${fmtDur(s.seconds)}</span>
-            <button class="btn btn-ghost btn-icon btn-sm" data-del="${esc(s.id)}" aria-label="Delete session" title="Delete session">${icon("trash", "icon-sm")}</button>
+            <button class="btn btn-ghost btn-icon btn-sm" data-edit="${esc(s.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>
           </div>
         </div>`;
       }).join("")}</div>
     </div>`;
   }).join("");
   bindActivate(root, "[data-goto]", r => navTo("#/game/" + r.dataset.goto));
-  root.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
-    const seg = segs.find(x => x.id === b.dataset.del);
-    confirmDialog("Delete session", "This session will be removed from your playtime totals.", "Delete", async () => {
-      await api("DELETE", "/api/sessions/" + b.dataset.del);
-      await load();
-    }, seg ? [fmtDateTime(seg.start), fmtDur(seg.seconds)] : []);
+  root.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => {
+    const seg = segs.find(x => x.id === b.dataset.edit);
+    if (seg) openEntryDialog(seg.gameId, { session: seg });
   }));
 }

@@ -167,15 +167,12 @@ function renderDetail(view, id) {
         </div>
         <div class="row-end">
           <span class="row-num">${fmtDur(s.seconds)}</span>
-          <button class="btn btn-ghost btn-icon btn-sm" data-del-session="${esc(s.id)}" aria-label="Delete session" title="Delete session">${icon("trash", "icon-sm")}</button>
+          <button class="btn btn-ghost btn-icon btn-sm" data-edit-session="${esc(s.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>
         </div>
       </div>`).join("");
-    sEl.querySelectorAll("[data-del-session]").forEach(b => b.addEventListener("click", () => {
-      const seg = segs.find(x => x.id === b.dataset.delSession);
-      confirmDialog("Delete session", "This session will be removed from your playtime totals.", "Delete", async () => {
-        await api("DELETE", "/api/sessions/" + b.dataset.delSession);
-        await load();
-      }, seg ? [fmtDateTime(seg.start), fmtDur(seg.seconds)] : []);
+    sEl.querySelectorAll("[data-edit-session]").forEach(b => b.addEventListener("click", () => {
+      const s = segs.find(x => x.id === b.dataset.editSession);
+      openEntryDialog(g.id, { session: s });
     }));
     return;
   }
@@ -187,18 +184,11 @@ function renderDetail(view, id) {
       <div class="journal-date">${icon("calendar", "icon-sm")}${esc(fmtDate(j.datePlayed))} · ${esc(fmtTime(j.datePlayed))}</div>
       <div class="md-body">${MD.render(j.body || "")}</div>
       <div class="journal-actions">
-        <button class="btn btn-ghost btn-sm" data-edit-journal="${esc(j.id)}">${icon("edit", "icon-sm")}Edit</button>
-        <button class="btn btn-ghost btn-sm btn-danger" data-del-journal="${esc(j.id)}">${icon("trash", "icon-sm")}Delete</button>
+        <button class="btn btn-ghost btn-icon btn-sm" data-edit-journal="${esc(j.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>
       </div>
     </div>`).join("");
-  jEl.querySelectorAll("[data-del-journal]").forEach(b => b.addEventListener("click", () => {
-    confirmDialog("Delete journal entry", "This entry will be removed. This can't be undone.", "Delete", async () => {
-      await api("DELETE", "/api/journal/" + b.dataset.delJournal);
-      await load();
-    });
-  }));
   jEl.querySelectorAll("[data-edit-journal]").forEach(b => b.addEventListener("click", () => {
     const j = journals.find(x => x.id === b.dataset.editJournal);
-    openJournalDialog(g.id, j);
+    openEntryDialog(g.id, { journal: j });
   }));
 }
