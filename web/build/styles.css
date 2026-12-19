@@ -152,7 +152,7 @@ h2 { font-size: var(--fs-h2); font-weight: 600; }
 .entry-hint { margin-left: auto; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--cds-text-placeholder); }
 .combo-trigger:disabled { opacity: 1; cursor: default; }
 .dialog-actions .btn-danger { margin-right: auto; }
-.history-dot { position: relative; z-index: 1; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--cds-border-strong); background: var(--cds-layer-01); flex: 0 0 auto; box-shadow: 0 0 0 2px var(--cds-background); }
+.history-dot { position: relative; z-index: 1; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--cds-border-strong); background: var(--cds-layer-01); flex: 0 0 auto; }
 .history-dot.now { border-color: var(--accent); background: var(--accent); }
 .history-line { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-50%); background: var(--cds-border-strong); }
 .history-total { color: var(--cds-text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
