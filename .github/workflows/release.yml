@@ -1,0 +1,49 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+
+      - name: gofmt check
+        run: |
+          files=$(gofmt -l . || true)
+          if [ -n "$files" ]; then echo "$files"; exit 1; fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: test
+        run: go test ./...
+
+      - name: Secret scan (no IGDB keys in source)
+        run: bash .github/scripts/secret-scan.sh
+
+      - name: Build Windows binary
+        run: |
+          mkdir -p dist
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/playtime.exe ./cmd/playtime
+
+      - name: Package
+        run: |
+          cp README.md scripts/install.ps1 scripts/uninstall.ps1 dist/
+          cd dist && zip -r ../playtime-windows-amd64.zip .
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" playtime-windows-amd64.zip --title "playtime ${{ github.ref_name }}" --generate-notes

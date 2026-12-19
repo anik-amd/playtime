@@ -1,0 +1,178 @@
+let S = { games: [], segments: [], journals: [], now: null, settings: {} };
+let ROUTE = { name: "overview", id: null };
+let clock = null;
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  if (sec < 60) return sec + "s";
+  const m = Math.floor(sec / 60);
+  if (m < 60) return m + "m";
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r ? h + "h " + r + "m" : h + "h";
+}
+
+function fmtHours(sec) {
+  if (!sec) return "0";
+  const h = sec / 3600;
+  return h >= 10 ? Math.round(h) + "" : h.toFixed(1);
+}
+
+function fmtDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+function fmtDateTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " +
+    d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+function dayKey(iso) {
+  const d = new Date(iso);
+  const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), dd = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${dd}`;
+}
+
+function localDateKey(d) {
+  const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), dd = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${dd}`;
+}
+
+function gameById(id) { return S.games.find(g => g.id === id); }
+
+function gameName(id) { const g = gameById(id); return g ? g.name : "Unknown"; }
+
+function gameInitials(name) {
+  return (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
+}
+
+async function api(method, path, body) {
+  const opts = { method, headers: {} };
+  if (body !== undefined) {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, opts);
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+  if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
+  return data;
+}
+
+async function load() {
+  S = await api("GET", "/api/state");
+  render();
+}
+
+function parseRoute() {
+  const raw = (location.hash || "#/overview").replace(/^#\/?/, "");
+  const parts = raw.split("/").filter(Boolean);
+  if (parts[0] === "game" && parts[1]) return { name: "game", id: parts[1] };
+  const known = ["overview", "library", "journal", "sessions", "insights", "settings"];
+  if (known.includes(parts[0])) return { name: parts[0], id: null };
+  return { name: "overview", id: null };
+}
+
+function navTo(hash) { location.hash = hash; }
+
+function setActiveNav(name) {
+  document.querySelectorAll(".nav a").forEach(a => {
+    const target = a.getAttribute("href").replace("#/", "");
+    a.classList.toggle("active", target === name || (name === "game" && target === "library"));
+  });
+}
+
+function closeDialog() {
+  const bd = document.querySelector(".dialog-backdrop");
+  if (bd) bd.remove();
+}
+
+function openDialog(title, bodyHtml, onSubmit) {
+  closeDialog();
+  const bd = document.createElement("div");
+  bd.className = "dialog-backdrop";
+  bd.innerHTML = `<div class="dialog" role="dialog" aria-modal="true">
+    <h2>${esc(title)}</h2>
+    <form id="dlg-form">${bodyHtml}</form>
+  </div>`;
+  document.body.appendChild(bd);
+  bd.addEventListener("mousedown", e => { if (e.target === bd) closeDialog(); });
+  const form = bd.querySelector("#dlg-form");
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    try {
+      await onSubmit(new FormData(form));
+      closeDialog();
+    } catch (err) {
+      alert(err.message || "Failed");
+    }
+  });
+  const first = form.querySelector("input,textarea,select");
+  if (first) first.focus();
+}
+
+function renderNowPill() {
+  const box = document.getElementById("now-pill");
+  if (!S.now) {
+    box.innerHTML = `<span class="dot"></span><span>Not playing</span>`;
+    return;
+  }
+  const n = S.now;
+  const start = new Date(n.startedAt).getTime();
+  box.innerHTML = `<span class="dot live"></span>
+    <span>${esc(n.name)}</span>
+    <span id="now-elapsed" class="num"></span>`;
+  updateLiveClock();
+}
+
+function updateLiveClock() {
+  if (!S.now) return;
+  const el = document.getElementById("now-elapsed");
+  if (!el) return;
+  const elapsed = Math.floor((Date.now() - new Date(S.now.startedAt).getTime()) / 1000);
+  el.textContent = fmtDur(elapsed);
+}
+
+function render() {
+  ROUTE = parseRoute();
+  setActiveNav(ROUTE.name);
+  renderNowPill();
+  const view = document.getElementById("view");
+  view.classList.remove("view-enter");
+  void view.offsetWidth;
+  view.classList.add("view-enter");
+  if (ROUTE.name === "overview") renderOverview(view);
+  else if (ROUTE.name === "library") renderLibrary(view);
+  else if (ROUTE.name === "game") renderDetail(view, ROUTE.id);
+  else if (ROUTE.name === "journal") renderJournal(view);
+  else if (ROUTE.name === "sessions") renderSessions(view);
+  else if (ROUTE.name === "insights") renderInsights(view);
+  else if (ROUTE.name === "settings") renderSettings(view);
+}
+
+window.addEventListener("hashchange", render);
+window.addEventListener("DOMContentLoaded", async () => {
+  await load();
+  clock = setInterval(async () => {
+    updateLiveClock();
+    try {
+      const prev = S.now ? S.now.gameId + "|" + S.now.startedAt : "";
+      const next = await api("GET", "/api/state");
+      const nextKey = next.now ? next.now.gameId + "|" + next.now.startedAt : "";
+      if (nextKey !== prev) { S = next; render(); }
+    } catch {}
+  }, 5000);
+  setInterval(updateLiveClock, 1000);
+});

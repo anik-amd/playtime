@@ -1,0 +1,15 @@
+{
+  "name": "playtime-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dashboard source for playtime. Compiled assets land in web/build and are embedded in the Go binary.",
+  "scripts": {
+    "build": "sass --load-path=node_modules --quiet --quiet-deps src/main.scss build/carbon.css --style=compressed --no-source-map && node scripts/copy-fonts.js",
+    "watch": "sass --load-path=node_modules --quiet --quiet-deps src/main.scss build/carbon.css --style=expanded --watch"
+  },
+  "devDependencies": {
+    "@carbon/styles": "1.122.0",
+    "@ibm/plex-sans": "2.0.0",
+    "sass": "2.1.0"
+  }
+}

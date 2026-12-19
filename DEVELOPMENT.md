@@ -1,0 +1,55 @@
+# DEVELOPMENT.md
+
+Architecture, phases, and progress for `playtime`.
+
+## Architecture
+
+One Go binary runs the tracker, an HTTP dashboard on `127.0.0.1`, and a Win32 tray icon. The tracker polls the foreground window every 2–5 s, matches exe path + window title against games you added, and counts only while foreground (pause after 3 min idle, 60 s alt-tab grace).
+
+Platform-dependent code lives behind interfaces in `internal/platform`: foreground/idle detection, tray, autostart, file dialog, ShellExecute. Windows implementations exist now; Linux implementations can be added later without touching shared code.
+
+Events are appended to `events\<deviceId>\<YYYY-MM-DD>.jsonl` under the OneDrive-synced Documents folder. Startup replays the log into memory — no database, no index. Local settings live in `%LOCALAPPDATA%\playtime\config.json` and are never synced.
+
+## Phases
+
+| # | Phase | Done means |
+|---|---|---|
+| 1 | Foundation — repo, AGENTS.md, DEVELOPMENT.md, README.md, Go module, CI, icon | `go test ./...` and CI green |
+| 2 | Event log + sync root — device ids, event kinds, merge, materialization, per-device settings | tests cover merge rules and idempotent replay |
+| 3 | Library model — game CRUD, status/rating/dates/installed, rules, metadata refs | CRUD tests pass |
+| 4 | Session engine — state machine, grace/idle, title+exe matching, auto-status | tracker tests pass against fakes |
+| 5 | Windows integration — foreground/idle, tray, autostart, single instance, file dialog, ShellExecute, now-playing | exe runs, tray shows today's time |
+| 6 | API + flows — add/edit game, filters, journal CRUD, manual sessions/backfills, export/import, IGDB metadata | API endpoints tested, dashboard serves pages |
+| 7 | Dashboard shell — Carbon build, three themes, nav, Overview, Library, Settings | lint clean at 1440/768/390 |
+| 8 | Game detail — stats charts, sessions, journal, rating/status editors | charts draw from real data |
+| 9 | Insights + advanced filters — heatmap, hour×weekday matrix, share bar, histogram, insight lines | insight lines generated from numbers only |
+| 10 | Global journal view + markdown rendering | hand-written parser renders dialect |
+| 11 | Motion + polish — chart draw-in, view transitions, reduced-motion fallbacks | no motion under reduced-motion |
+| 12 | Ship — installer scripts, README, release workflow, accessibility audit, final CI pass | zip artifact on GitHub Release |
+
+## Progress
+
+- [x] Phase 1: Foundation
+- [x] Phase 2: Event log + sync root
+- [x] Phase 3: Library model
+- [x] Phase 4: Session engine
+- [x] Phase 5: Windows integration
+- [x] Phase 6: API + flows
+- [x] Phase 7: Dashboard shell
+- [x] Phase 8: Game detail
+- [x] Phase 9: Insights + advanced filters
+- [x] Phase 10: Global journal view
+- [x] Phase 11: Motion + polish
+- [x] Phase 12: Ship
+
+## Decisions
+
+- SQLite dropped — startup replays the JSONL event log into memory.
+- Auto-discovery dropped — games are added manually via file picker + IGDB search.
+- Statuses: `playing` (auto on first session, only if status empty) / `completed` / `abandoned` / `paused`.
+- Rating: whole stars 1–5, or none.
+- Journal: title + body + date played, markdown dialect, hand-written parser.
+- Themes: `System` / `Light` (Carbon `g10`) / `Dark` (`g100`), toggle in Settings.
+- One data hue (Carbon cyan `#33b1ff`) on data marks only.
+- IGDB keys: local-only, bring your own, CI secret scan enforces.
+- Linux: supported later via platform interfaces; not built now.

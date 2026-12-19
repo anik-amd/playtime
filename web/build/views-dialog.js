@@ -1,0 +1,136 @@
+function openGameDialog(existing) {
+  const g = existing || {};
+  const statuses = ["", "playing", "completed", "paused", "abandoned"];
+  const igdb = !!S.settings.igdbConfigured;
+  const dateVal = iso => iso ? new Date(iso).toISOString().slice(0, 10) : "";
+  const installed = existing ? !!g.installed : true;
+  let pendingResult = null;
+
+  openDialog(existing ? "Edit game" : "Add game", `
+    <div class="field"><label>Name</label><input class="input" name="name" required value="${esc(g.name || "")}"></div>
+    <div class="field"><label>Executable</label>
+      <div style="display:flex;gap:8px">
+        <input class="input" style="flex:1" name="exePath" id="dlg-exe" placeholder="C:\\Games\\Game\\game.exe" value="${esc(g.exePath || "")}">
+        <button type="button" class="btn btn-ghost" id="dlg-browse">Browse…</button>
+      </div>
+    </div>
+    <div class="field"><label>Title pattern (regex, optional)</label><input class="input" name="titlePattern" value="${esc(g.titlePattern || "")}"></div>
+    <div class="field"><label>Launch arguments (optional)</label><input class="input" name="exeArgs" value="${esc(g.exeArgs || "")}"></div>
+    <div class="grid-2">
+      <div class="field"><label>Status</label><select class="select" name="status">
+        ${statuses.map(s => `<option value="${s}" ${(g.status || "") === s ? "selected" : ""}>${s || "None"}</option>`).join("")}
+      </select></div>
+      <div class="field"><label>Rating</label><select class="select" name="rating">
+        ${[0,1,2,3,4,5].map(n => `<option value="${n}" ${(g.rating || 0) === n ? "selected" : ""}>${n === 0 ? "Unrated" : n + " star" + (n > 1 ? "s" : "")}</option>`).join("")}
+      </select></div>
+      <div class="field"><label>Started</label><input class="input" type="date" name="startedAt" value="${dateVal(g.startedAt)}"></div>
+      <div class="field"><label>Ended</label><input class="input" type="date" name="endedAt" value="${dateVal(g.endedAt)}"></div>
+    </div>
+    <div class="field"><label>Installed</label><select class="select" name="installed">
+      <option value="true" ${installed ? "selected" : ""}>Yes</option>
+      <option value="false" ${installed ? "" : "selected"}>No</option>
+    </select></div>
+    <div class="field"><label>Metadata</label>
+      ${igdb
+        ? `<div style="display:flex;gap:8px">
+             <input class="input" id="igdb-q" style="flex:1" placeholder="Search IGDB" value="${esc(g.name || "")}">
+             <button type="button" class="btn btn-ghost" id="igdb-search-btn">Search</button>
+           </div>
+           <div id="igdb-results"></div>
+           <div class="sub" id="igdb-selected"></div>
+           <div class="sub" style="margin-top:6px">Game data from <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB.com</a></div>`
+        : `<div class="sub">Add IGDB keys in Settings to search metadata.</div>`}
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="dlg-cancel">Cancel</button>
+      <button type="submit" class="btn">${existing ? "Save" : "Add game"}</button>
+    </div>`, async fd => {
+    const startedRaw = String(fd.get("startedAt") || "");
+    const endedRaw = String(fd.get("endedAt") || "");
+    const fields = {
+      name: String(fd.get("name") || "").trim(),
+      exePath: String(fd.get("exePath") || "").trim(),
+      titlePattern: String(fd.get("titlePattern") || "").trim(),
+      exeArgs: String(fd.get("exeArgs") || "").trim(),
+      status: String(fd.get("status") || ""),
+      rating: Number(fd.get("rating") || 0),
+      installed: String(fd.get("installed")) === "true",
+      startedAt: startedRaw ? new Date(startedRaw + "T12:00:00").toISOString() : null,
+      endedAt: endedRaw ? new Date(endedRaw + "T12:00:00").toISOString() : null,
+    };
+    let saved;
+    if (existing) {
+      saved = await api("POST", "/api/games", { ...g, ...fields });
+    } else {
+      saved = await api("POST", "/api/games", fields);
+    }
+    if (pendingResult && saved) {
+      await api("POST", "/api/igdb/apply", { gameId: saved.id, result: pendingResult });
+    }
+    await load();
+  });
+
+  const form = document.querySelector("#dlg-form");
+  const cancel = document.getElementById("dlg-cancel");
+  if (cancel) cancel.addEventListener("click", closeDialog);
+
+  const browse = form.querySelector("#dlg-browse");
+  if (browse) browse.addEventListener("click", async () => {
+    try {
+      const picked = await api("POST", "/api/pick-exe", {});
+      if (picked && picked.path) {
+        const exeInput = form.querySelector("#dlg-exe");
+        exeInput.value = picked.path;
+        const nameInput = form.querySelector("input[name=name]");
+        if (!nameInput.value.trim()) {
+          const base = picked.path.split(/[\\/]/).pop().replace(/\.exe$/i, "");
+          nameInput.value = base;
+        }
+      }
+    } catch (e) { alert(e.message); }
+  });
+
+  if (!igdb) return;
+  const searchBtn = form.querySelector("#igdb-search-btn");
+  const qInput = form.querySelector("#igdb-q");
+  const resultBox = form.querySelector("#igdb-results");
+  const selectedBox = form.querySelector("#igdb-selected");
+
+  async function runSearch() {
+    const q = qInput.value.trim();
+    if (!q) return;
+    resultBox.innerHTML = `<div class="empty">Searching…</div>`;
+    try {
+      const res = await api("GET", "/api/igdb/search?q=" + encodeURIComponent(q));
+      if (!res.configured) {
+        resultBox.innerHTML = `<div class="sub">Add IGDB keys in Settings to search metadata.</div>`;
+        return;
+      }
+      const list = res.results || [];
+      if (!list.length) { resultBox.innerHTML = `<div class="empty">No results</div>`; return; }
+      resultBox.innerHTML = list.map((r, i) => `
+        <div class="row igdb-row" data-igdb="${i}">
+          <div class="row-main">
+            <span class="row-name">${esc(r.name)}</span>
+            <span class="row-sub">${esc([r.released ? r.released.slice(0, 4) : "", r.developer || "", (r.platforms || []).slice(0, 2).join(", ")].filter(Boolean).join(" · "))}</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm">Use</button>
+        </div>`).join("");
+      resultBox.querySelectorAll("[data-igdb]").forEach(row => row.addEventListener("click", () => {
+        pendingResult = list[Number(row.dataset.igdb)];
+        const nameInput = form.querySelector("input[name=name]");
+        if (nameInput && !nameInput.value.trim()) nameInput.value = pendingResult.name;
+        selectedBox.textContent = "Selected: " + pendingResult.name + (pendingResult.released ? " (" + pendingResult.released.slice(0, 4) + ")" : "");
+        resultBox.querySelectorAll("[data-igdb]").forEach(x => x.classList.remove("selected"));
+        row.classList.add("selected");
+      }));
+    } catch (err) {
+      resultBox.innerHTML = `<div class="sub">${esc(err.message)}</div>`;
+    }
+  }
+
+  searchBtn.addEventListener("click", runSearch);
+  qInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); runSearch(); }
+  });
+}

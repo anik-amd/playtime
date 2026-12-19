@@ -1,0 +1,110 @@
+package store
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func TestLogAppendAndReplay(t *testing.T) {
+	dir := t.TempDir()
+	log := NewLog(dir, "dev1")
+
+	now := time.Now().UTC()
+	g := Game{ID: "g1", Name: "Hades", Status: StatusPlaying, UpdatedAt: now}
+	j := JournalEntry{ID: "j1", GameID: "g1", Title: "First run", DatePlayed: now, UpdatedAt: now}
+	seg := Segment{ID: "s1", GameID: "g1", Start: now, End: now.Add(time.Hour), Seconds: 3600, Source: SourceAuto}
+
+	if err := log.Append(
+		Event{Kind: KindGame, Game: &g},
+		Event{Kind: KindJournal, Journal: &j},
+		Event{Kind: KindSegment, Segment: &seg},
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	state, res, err := Replay(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.EventsRead != 3 {
+		t.Fatalf("expected 3 events, got %d", res.EventsRead)
+	}
+	if len(state.Games()) != 1 || len(state.Journals()) != 1 || len(state.Segments()) != 1 {
+		t.Fatalf("expected 1 game/journal/segment, got %d/%d/%d",
+			len(state.Games()), len(state.Journals()), len(state.Segments()))
+	}
+}
+
+func TestReplayIdempotent(t *testing.T) {
+	dir := t.TempDir()
+	log := NewLog(dir, "dev1")
+	now := time.Now().UTC()
+	g := Game{ID: "g1", Name: "Celeste", Status: StatusPlaying, UpdatedAt: now}
+	if err := log.Append(Event{Kind: KindGame, Game: &g}); err != nil {
+		t.Fatal(err)
+	}
+
+	s1, _, err := Replay(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s2, _, err := Replay(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s1.Games()) != len(s2.Games()) {
+		t.Fatal("replay not idempotent")
+	}
+}
+
+func TestLogFilesScopedByDevice(t *testing.T) {
+	dir := t.TempDir()
+	a := NewLog(dir, "devA")
+	b := NewLog(dir, "devB")
+	now := time.Now().UTC()
+
+	ga := Game{ID: "ga", Name: "A", Status: StatusPlaying, UpdatedAt: now}
+	gb := Game{ID: "gb", Name: "B", Status: StatusPlaying, UpdatedAt: now}
+	if err := a.Append(Event{Kind: KindGame, Game: &ga}); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Append(Event{Kind: KindGame, Game: &gb}); err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := os.ReadDir(filepath.Join(dir, "events"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 2 {
+		t.Fatalf("expected 2 device dirs, got %d", len(entries))
+	}
+}
+
+func TestStoreRoundTrip(t *testing.T) {
+	dir := t.TempDir()
+	st, err := Open(dir, "dev1")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	g := Game{ID: "g1", Name: "Hollow Knight", Status: StatusPlaying}
+	if err := st.SaveGame(g); err != nil {
+		t.Fatal(err)
+	}
+	got, ok := st.Game("g1")
+	if !ok || got.Name != "Hollow Knight" {
+		t.Fatalf("expected Hollow Knight, got %+v", got)
+	}
+
+	st2, err := Open(dir, "dev1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got2, ok := st2.Game("g1")
+	if !ok || got2.Name != "Hollow Knight" {
+		t.Fatal("reopen lost game")
+	}
+}
