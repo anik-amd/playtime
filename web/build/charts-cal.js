@@ -2,7 +2,7 @@
   const empty = (c, m) => {
     const d = document.createElement("div");
     d.className = "empty";
-    d.textContent = m;
+    d.innerHTML = icon("sessions") + "<span>" + m + "</span>";
     c.appendChild(d);
   };
 

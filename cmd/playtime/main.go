@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -21,6 +22,8 @@ func main() {
 	dataFlag := flag.String("data", "", "override data folder")
 	portFlag := flag.Int("port", 0, "override port")
 	versionFlag := flag.Bool("version", false, "print version")
+	autostartFlag := flag.Bool("autostart", false, "started at sign-in")
+	noOpenFlag := flag.Bool("no-open", false, "do not open the dashboard in the browser")
 	flag.Parse()
 
 	if *versionFlag {
@@ -44,7 +47,9 @@ func main() {
 
 	first, err := platform.AcquireSingleInstance(`Local\playtime-single-instance`)
 	if err == nil && !first {
-		_ = platform.OpenURL(dashboardURL)
+		if !*noOpenFlag && !*autostartFlag {
+			_ = platform.OpenURL(dashboardURL)
+		}
 		return
 	}
 
@@ -156,8 +161,15 @@ func main() {
 		},
 	}
 	srv := server.New(opts)
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		log.Fatal(err)
+	}
 	fmt.Println(app.Name, app.Version)
 	fmt.Println("data:", root)
 	fmt.Println("open:", dashboardURL)
-	log.Fatal(http.ListenAndServe(addr, srv.Handler()))
+	if !*noOpenFlag && !*autostartFlag {
+		go func() { _ = platform.OpenURL(dashboardURL) }()
+	}
+	log.Fatal(http.Serve(ln, srv.Handler()))
 }

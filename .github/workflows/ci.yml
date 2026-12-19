@@ -44,7 +44,7 @@ jobs:
         run: npm run build
 
       - name: Cross-compile Windows
-        run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o playtime.exe ./cmd/playtime
+        run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-H=windowsgui" -o playtime.exe ./cmd/playtime
 
       - name: Cross-compile Linux
         run: GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o /tmp/playtime-linux ./cmd/playtime

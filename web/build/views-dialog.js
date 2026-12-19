@@ -7,34 +7,34 @@ function openGameDialog(existing) {
   let pendingResult = null;
 
   openDialog(existing ? "Edit game" : "Add game", `
-    <div class="field"><label>Name</label><input class="input" name="name" required value="${esc(g.name || "")}"></div>
-    <div class="field"><label>Executable</label>
-      <div style="display:flex;gap:8px">
-        <input class="input" style="flex:1" name="exePath" id="dlg-exe" placeholder="C:\\Games\\Game\\game.exe" value="${esc(g.exePath || "")}">
-        <button type="button" class="btn btn-ghost" id="dlg-browse">Browse…</button>
+    <div class="field"><label for="dlg-name">Name</label><input class="input" name="name" id="dlg-name" required value="${esc(g.name || "")}"></div>
+    <div class="field"><label for="dlg-exe">Executable</label>
+      <div class="input-row">
+        <input class="input" name="exePath" id="dlg-exe" placeholder="C:\\Games\\Game\\game.exe" value="${esc(g.exePath || "")}">
+        <button type="button" class="btn btn-ghost" id="dlg-browse">${icon("folder")}Browse</button>
       </div>
     </div>
-    <div class="field"><label>Title pattern (regex, optional)</label><input class="input" name="titlePattern" value="${esc(g.titlePattern || "")}"></div>
-    <div class="field"><label>Launch arguments (optional)</label><input class="input" name="exeArgs" value="${esc(g.exeArgs || "")}"></div>
+    <div class="field"><label for="dlg-pattern">Title pattern (regex, optional)</label><input class="input" name="titlePattern" id="dlg-pattern" value="${esc(g.titlePattern || "")}"></div>
+    <div class="field"><label for="dlg-args">Launch arguments (optional)</label><input class="input" name="exeArgs" id="dlg-args" value="${esc(g.exeArgs || "")}"></div>
     <div class="grid-2">
-      <div class="field"><label>Status</label><select class="select" name="status">
-        ${statuses.map(s => `<option value="${s}" ${(g.status || "") === s ? "selected" : ""}>${s || "None"}</option>`).join("")}
+      <div class="field"><label for="dlg-status">Status</label><select class="select" name="status" id="dlg-status">
+        ${statuses.map(s => `<option value="${s}" ${(g.status || "") === s ? "selected" : ""}>${s ? statusLabel(s) : "None"}</option>`).join("")}
       </select></div>
-      <div class="field"><label>Rating</label><select class="select" name="rating">
-        ${[0,1,2,3,4,5].map(n => `<option value="${n}" ${(g.rating || 0) === n ? "selected" : ""}>${n === 0 ? "Unrated" : n + " star" + (n > 1 ? "s" : "")}</option>`).join("")}
+      <div class="field"><label for="dlg-rating">Rating</label><select class="select" name="rating" id="dlg-rating">
+        ${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${(g.rating || 0) === n ? "selected" : ""}>${n === 0 ? "Unrated" : n + " star" + (n > 1 ? "s" : "")}</option>`).join("")}
       </select></div>
-      <div class="field"><label>Started</label><input class="input" type="date" name="startedAt" value="${dateVal(g.startedAt)}"></div>
-      <div class="field"><label>Ended</label><input class="input" type="date" name="endedAt" value="${dateVal(g.endedAt)}"></div>
+      <div class="field"><label for="dlg-started">Started</label><input class="input" type="date" name="startedAt" id="dlg-started" value="${dateVal(g.startedAt)}"></div>
+      <div class="field"><label for="dlg-ended">Ended</label><input class="input" type="date" name="endedAt" id="dlg-ended" value="${dateVal(g.endedAt)}"></div>
     </div>
-    <div class="field"><label>Installed</label><select class="select" name="installed">
+    <div class="field"><label for="dlg-installed">Installed</label><select class="select" name="installed" id="dlg-installed">
       <option value="true" ${installed ? "selected" : ""}>Yes</option>
       <option value="false" ${installed ? "" : "selected"}>No</option>
     </select></div>
-    <div class="field"><label>Metadata</label>
+    <div class="field"><label for="igdb-q">Metadata</label>
       ${igdb
-        ? `<div style="display:flex;gap:8px">
-             <input class="input" id="igdb-q" style="flex:1" placeholder="Search IGDB" value="${esc(g.name || "")}">
-             <button type="button" class="btn btn-ghost" id="igdb-search-btn">Search</button>
+        ? `<div class="input-row">
+             <input class="input" id="igdb-q" placeholder="Search IGDB" value="${esc(g.name || "")}">
+             <button type="button" class="btn btn-ghost" id="igdb-search-btn">${icon("search")}Search</button>
            </div>
            <div id="igdb-results"></div>
            <div class="sub" id="igdb-selected"></div>
@@ -42,8 +42,8 @@ function openGameDialog(existing) {
         : `<div class="sub">Add IGDB keys in Settings to search metadata.</div>`}
     </div>
     <div class="dialog-actions">
-      <button type="button" class="btn btn-ghost" id="dlg-cancel">Cancel</button>
-      <button type="submit" class="btn">${existing ? "Save" : "Add game"}</button>
+      <button type="button" class="btn btn-ghost" id="dlg-cancel">${icon("close")}Cancel</button>
+      <button type="submit" class="btn">${icon(existing ? "check" : "plus")}${existing ? "Save" : "Add game"}</button>
     </div>`, async fd => {
     const startedRaw = String(fd.get("startedAt") || "");
     const endedRaw = String(fd.get("endedAt") || "");
@@ -99,7 +99,7 @@ function openGameDialog(existing) {
   async function runSearch() {
     const q = qInput.value.trim();
     if (!q) return;
-    resultBox.innerHTML = `<div class="empty">Searching…</div>`;
+    resultBox.innerHTML = emptyHtml("search", "Searching…");
     try {
       const res = await api("GET", "/api/igdb/search?q=" + encodeURIComponent(q));
       if (!res.configured) {
@@ -107,14 +107,14 @@ function openGameDialog(existing) {
         return;
       }
       const list = res.results || [];
-      if (!list.length) { resultBox.innerHTML = `<div class="empty">No results</div>`; return; }
+      if (!list.length) { resultBox.innerHTML = emptyHtml("search", "No results"); return; }
       resultBox.innerHTML = list.map((r, i) => `
-        <div class="row igdb-row" data-igdb="${i}">
+        <div class="row igdb-row" data-igdb="${i}" tabindex="0" role="button">
           <div class="row-main">
             <span class="row-name">${esc(r.name)}</span>
             <span class="row-sub">${esc([r.released ? r.released.slice(0, 4) : "", r.developer || "", (r.platforms || []).slice(0, 2).join(", ")].filter(Boolean).join(" · "))}</span>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm">Use</button>
+          <span class="btn btn-ghost btn-sm">${icon("check", "icon-sm")}Use</span>
         </div>`).join("");
       resultBox.querySelectorAll("[data-igdb]").forEach(row => row.addEventListener("click", () => {
         pendingResult = list[Number(row.dataset.igdb)];

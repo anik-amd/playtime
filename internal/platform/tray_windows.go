@@ -103,6 +103,7 @@ type notifyIconData struct {
 type Tray struct {
 	mu            sync.Mutex
 	hwnd          uintptr
+	icon          uintptr
 	nid           notifyIconData
 	closed        bool
 	pausedFn      func() bool
@@ -139,12 +140,15 @@ func (t *Tray) run(tooltip string, ready chan<- error) {
 		ready <- err
 		return
 	}
+	icon := newTrayIcon()
 	trayClassOnce.Do(func() {
 		wc := wndClassExW{
 			CbSize:    uint32(unsafe.Sizeof(wndClassExW{})),
 			WndProc:   trayCallback,
 			Instance:  hInstance,
+			Icon:      icon,
 			ClassName: className,
+			IconSm:    icon,
 		}
 		procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
 	})
@@ -153,7 +157,6 @@ func (t *Tray) run(tooltip string, ready chan<- error) {
 		ready <- errors.New("tray window creation failed")
 		return
 	}
-	icon, _, _ := procLoadIconW.Call(0, idiApplication)
 	nid := notifyIconData{
 		CbSize:          uint32(unsafe.Sizeof(notifyIconData{})),
 		HWnd:            hwnd,
@@ -165,6 +168,7 @@ func (t *Tray) run(tooltip string, ready chan<- error) {
 	copyUTF16(nid.Tip[:], tooltip)
 	t.mu.Lock()
 	t.hwnd = hwnd
+	t.icon = icon
 	t.nid = nid
 	t.mu.Unlock()
 	r, _, _ := procShellNotifyIconW.Call(nimAdd, uintptr(unsafe.Pointer(&t.nid)))
@@ -203,8 +207,12 @@ func (t *Tray) Close() {
 	}
 	t.closed = true
 	hwnd := t.hwnd
+	icon := t.icon
 	procShellNotifyIconW.Call(nimDelete, uintptr(unsafe.Pointer(&t.nid)))
 	t.mu.Unlock()
+	if icon != 0 {
+		procDestroyIcon.Call(icon)
+	}
 	if hwnd != 0 {
 		procPostMessageW.Call(hwnd, wmClose, 0, 0)
 	}

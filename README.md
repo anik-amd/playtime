@@ -15,7 +15,7 @@ Lightweight game playtime tracker and library for Windows. Tracks what you play 
 
 ## Install
 
-Download `playtime-windows-amd64.zip` from Releases, extract it, run `playtime.exe`, and open `http://localhost:8080`. The tray icon opens the dashboard or quits.
+Download `playtime-windows-amd64.zip` from Releases and run `playtime.exe`. The dashboard opens in your browser and playtime keeps running in the tray; the tray icon opens the dashboard, pauses tracking, or quits.
 
 Or install from PowerShell in a clone of this repository:
 
@@ -30,8 +30,10 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 Requires Go 1.25+. Dashboard assets in `web/build/` are prebuilt and embedded in the binary.
 
 ```powershell
-go build -o playtime.exe ./cmd/playtime
+go build -ldflags "-H=windowsgui" -o playtime.exe ./cmd/playtime
 ```
+
+`-H=windowsgui` builds a windowless app, so no terminal opens. The icon resource in `cmd/playtime/rsrc_windows_amd64.syso` sets the exe and shortcut icon; regenerate icons with `node web/scripts/make-icon.js`.
 
 To rebuild the Carbon stylesheet and fonts after editing `web/src/main.scss`, you also need Node:
 
@@ -40,10 +42,10 @@ cd web
 npm ci --legacy-peer-deps
 npm run build
 cd ..
-go build -o playtime.exe ./cmd/playtime
+go build -ldflags "-H=windowsgui" -o playtime.exe ./cmd/playtime
 ```
 
-The binary needs nothing else to run. Data lives in `<Documents>\playtime\` (synced by OneDrive if you use it) and `%LOCALAPPDATA%\playtime\config.json`.
+The binary needs nothing else to run. Data lives in `<Documents>\playtime\` (synced by OneDrive if you use it) and `%LOCALAPPDATA%\playtime\config.json`. Pass `-no-open` to skip opening the browser, or `-port 8081` to change the port (the dashboard uses `http://127.0.0.1:8080` by default).
 
 ## Add a game
 

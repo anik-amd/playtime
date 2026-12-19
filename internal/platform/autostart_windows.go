@@ -25,7 +25,7 @@ func SetAutostart(enabled bool, exePath string) error {
 		}
 		return nil
 	}
-	return key.SetStringValue(autostartValue, `"`+exePath+`"`)
+	return key.SetStringValue(autostartValue, `"`+exePath+`" -autostart`)
 }
 
 func AutostartCommand() string {

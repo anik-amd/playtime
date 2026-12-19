@@ -1,6 +1,7 @@
 let S = { games: [], segments: [], journals: [], now: null, settings: {} };
 let ROUTE = { name: "overview", id: null };
 let clock = null;
+let dialogKey = null;
 
 function esc(s) {
   return String(s == null ? "" : s)
@@ -40,8 +41,7 @@ function fmtDateTime(iso) {
 
 function dayKey(iso) {
   const d = new Date(iso);
-  const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), dd = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${dd}`;
+  return localDateKey(d);
 }
 
 function localDateKey(d) {
@@ -91,24 +91,36 @@ function setActiveNav(name) {
   document.querySelectorAll(".nav a").forEach(a => {
     const target = a.getAttribute("href").replace("#/", "");
     a.classList.toggle("active", target === name || (name === "game" && target === "library"));
+    if (target === name || (name === "game" && target === "library")) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
   });
 }
 
 function closeDialog() {
   const bd = document.querySelector(".dialog-backdrop");
   if (bd) bd.remove();
+  if (dialogKey) {
+    document.removeEventListener("keydown", dialogKey);
+    dialogKey = null;
+  }
 }
 
 function openDialog(title, bodyHtml, onSubmit) {
   closeDialog();
   const bd = document.createElement("div");
   bd.className = "dialog-backdrop";
-  bd.innerHTML = `<div class="dialog" role="dialog" aria-modal="true">
-    <h2>${esc(title)}</h2>
+  bd.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="dialog-head">
+      <h2>${esc(title)}</h2>
+      <button type="button" class="btn btn-ghost btn-icon" id="dlg-x" aria-label="Close">${icon("close")}</button>
+    </div>
     <form id="dlg-form">${bodyHtml}</form>
   </div>`;
   document.body.appendChild(bd);
   bd.addEventListener("mousedown", e => { if (e.target === bd) closeDialog(); });
+  bd.querySelector("#dlg-x").addEventListener("click", closeDialog);
+  dialogKey = e => { if (e.key === "Escape") closeDialog(); };
+  document.addEventListener("keydown", dialogKey);
   const form = bd.querySelector("#dlg-form");
   form.addEventListener("submit", async e => {
     e.preventDefault();
@@ -125,14 +137,14 @@ function openDialog(title, bodyHtml, onSubmit) {
 
 function renderNowPill() {
   const box = document.getElementById("now-pill");
+  box.classList.toggle("live", !!S.now);
   if (!S.now) {
     box.innerHTML = `<span class="dot"></span><span>Not playing</span>`;
     return;
   }
-  const n = S.now;
-  const start = new Date(n.startedAt).getTime();
   box.innerHTML = `<span class="dot live"></span>
-    <span>${esc(n.name)}</span>
+    <span class="now-tag">Now playing</span>
+    <span class="name">${esc(S.now.name)}</span>
     <span id="now-elapsed" class="num"></span>`;
   updateLiveClock();
 }

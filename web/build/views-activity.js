@@ -1,0 +1,125 @@
+function dayHeading(key) {
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  const long = new Date(key + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  if (key === localDateKey(today)) return "Today · " + long;
+  if (key === localDateKey(yesterday)) return "Yesterday · " + long;
+  return long;
+}
+
+function openSessionDialog(gameId) {
+  openDialog("Add session", `
+    <div class="field"><label>Date</label><input class="input" name="date" type="date" required value="${localDateKey(new Date())}"></div>
+    <div class="field"><label>Start time</label><input class="input" name="time" type="time" value="20:00"></div>
+    <div class="field"><label>Duration (minutes)</label><input class="input" name="minutes" type="number" min="1" required value="60"></div>
+    <div class="field"><label>Source</label><select class="select" name="source">
+      <option value="manual">Manual session</option>
+      <option value="backfill">Backfill</option>
+    </select></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="dlg-cancel">${icon("close")}Cancel</button>
+      <button type="submit" class="btn">${icon("plus")}Add session</button>
+    </div>`, async fd => {
+    const date = String(fd.get("date"));
+    const time = String(fd.get("time") || "00:00");
+    const start = new Date(date + "T" + time + ":00");
+    const minutes = Number(fd.get("minutes"));
+    await api("POST", `/api/games/${gameId}/sessions`, {
+      start: start.toISOString(),
+      seconds: Math.round(minutes * 60),
+      source: String(fd.get("source") || "manual"),
+    });
+    await load();
+  });
+  const cancel = document.getElementById("dlg-cancel");
+  if (cancel) cancel.addEventListener("click", closeDialog);
+}
+
+function openJournalDialog(gameId, existing) {
+  const j = existing || {};
+  const dateVal = j.datePlayed ? new Date(j.datePlayed).toISOString().slice(0, 10) : localDateKey(new Date());
+  openDialog(existing ? "Edit journal" : "Add journal", `
+    <div class="field"><label>Title</label><input class="input" name="title" value="${esc(j.title || "")}"></div>
+    <div class="field"><label>Date played</label><input class="input" name="datePlayed" type="date" required value="${dateVal}"></div>
+    <div class="field"><label>Body</label><textarea class="textarea" name="body" rows="8">${esc(j.body || "")}</textarea></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="dlg-cancel">${icon("close")}Cancel</button>
+      <button type="submit" class="btn">${icon(existing ? "check" : "plus")}${existing ? "Save" : "Add entry"}</button>
+    </div>`, async fd => {
+    const body = {
+      id: j.id || "",
+      title: String(fd.get("title") || ""),
+      datePlayed: new Date(String(fd.get("datePlayed")) + "T12:00:00").toISOString(),
+      body: String(fd.get("body") || ""),
+      createdAt: j.createdAt,
+    };
+    await api("POST", `/api/games/${gameId}/journal`, body);
+    await load();
+  });
+  const cancel = document.getElementById("dlg-cancel");
+  if (cancel) cancel.addEventListener("click", closeDialog);
+}
+
+function renderJournal(view) {
+  const entries = [...S.journals].sort((a, b) => new Date(b.datePlayed) - new Date(a.datePlayed));
+  view.innerHTML = `
+    ${pageHead("journal", "Journal", `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`)}
+    <div id="journal-list"></div>`;
+  const el = view.querySelector("#journal-list");
+  if (!entries.length) { el.innerHTML = `<div class="panel">${emptyHtml("journal", "No journal entries")}</div>`; return; }
+  el.innerHTML = entries.map(j => {
+    const name = gameName(j.gameId);
+    return `
+    <article class="panel journal-card" data-goto="${esc(j.gameId)}" tabindex="0" role="link">
+      <div class="journal-meta">
+        <span class="journal-game">${avatarHtml(name, "avatar-sm")}${esc(name)}</span>
+        <span class="journal-date">${icon("calendar", "icon-sm")}${esc(fmtDate(j.datePlayed))}</span>
+      </div>
+      ${j.title ? `<div class="journal-title">${esc(j.title)}</div>` : ""}
+      <div class="md-body">${MD.render(j.body || "")}</div>
+    </article>`;
+  }).join("");
+  bindActivate(el, "[data-goto]", n => navTo("#/game/" + n.dataset.goto));
+}
+
+function renderSessions(view) {
+  const segs = [...S.segments].sort((a, b) => new Date(b.start) - new Date(a.start));
+  const groups = {};
+  segs.forEach(s => { const k = dayKey(s.start); (groups[k] = groups[k] || []).push(s); });
+  const keys = Object.keys(groups).sort().reverse();
+  const totalSecs = segs.reduce((a, s) => a + s.seconds, 0);
+  const sub = `${segs.length} ${segs.length === 1 ? "session" : "sessions"} · ${fmtDur(totalSecs)} total`;
+  view.innerHTML = `${pageHead("sessions", "Sessions", sub)}<div id="sessions-groups"></div>`;
+  const root = view.querySelector("#sessions-groups");
+  if (!keys.length) { root.innerHTML = `<div class="panel">${emptyHtml("sessions", "No sessions yet")}</div>`; return; }
+  root.innerHTML = keys.map(k => {
+    const dayTotal = groups[k].reduce((a, s) => a + s.seconds, 0);
+    const count = `${groups[k].length} ${groups[k].length === 1 ? "session" : "sessions"}`;
+    return `<div class="panel">
+      <div class="panel-head">${panelTitle("calendar", dayHeading(k))}<span class="sub">${count} · ${fmtDur(dayTotal)}</span></div>
+      <div class="row-list">${groups[k].map(s => {
+        const name = gameName(s.gameId);
+        return `
+        <div class="row">
+          <div class="row-lead">
+            ${avatarHtml(name, "avatar-sm")}
+            <div class="row-main">
+              <span class="row-name row-link" data-goto="${esc(s.gameId)}" tabindex="0" role="link">${esc(name)}</span>
+              <span class="row-sub">${icon("clock", "icon-sm")}${esc(fmtDateTime(s.start))}<span class="sep">·</span>${sourceLabel(s.source)}</span>
+            </div>
+          </div>
+          <div class="row-end">
+            <span class="row-num">${fmtDur(s.seconds)}</span>
+            <button class="btn btn-ghost btn-icon btn-sm" data-del="${esc(s.id)}" aria-label="Delete session" title="Delete session">${icon("trash", "icon-sm")}</button>
+          </div>
+        </div>`;
+      }).join("")}</div>
+    </div>`;
+  }).join("");
+  bindActivate(root, "[data-goto]", r => navTo("#/game/" + r.dataset.goto));
+  root.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
+    await api("DELETE", "/api/sessions/" + b.dataset.del);
+    await load();
+  }));
+}

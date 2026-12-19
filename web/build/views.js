@@ -51,14 +51,19 @@ function streak() {
   return n;
 }
 
-function kpi(label, value, unit) {
-  return `<div class="kpi"><div class="kpi-label">${esc(label)}</div>
-    <div class="kpi-value">${esc(value)}${unit ? `<span class="unit">${esc(unit)}</span>` : ""}</div></div>`;
-}
-
-function coverHtml(g, cls) {
-  if (g.metadata && g.metadata.coverFile) return `<img src="/covers/${esc(g.metadata.coverFile)}" alt="">`;
-  return esc(gameInitials(g.name));
+function nowCardHtml() {
+  const g = gameById(S.now.gameId);
+  return `<div class="panel now-card" id="now-card">
+    <div class="panel-head">${panelTitle("play", "Now playing")}<span class="tag playing"><span class="tag-dot"></span>Live</span></div>
+    <div class="now-body">
+      <div class="now-cover">${g ? coverHtml(g) : esc(gameInitials(S.now.name))}</div>
+      <div class="row-main">
+        <div class="now-name">${esc(S.now.name)}</div>
+        <div class="row-sub">Started ${esc(fmtDateTime(S.now.startedAt))}</div>
+      </div>
+      <div class="now-elapsed" id="now-card-elapsed"></div>
+    </div>
+  </div>`;
 }
 
 function renderOverview(view) {
@@ -71,48 +76,29 @@ function renderOverview(view) {
     .sort((a, b) => b.secs - a.secs)
     .slice(0, 5);
   const recent = [...S.segments].sort((a, b) => new Date(b.start) - new Date(a.start)).slice(0, 8);
-
-  let nowHtml = "";
-  if (S.now) {
-    const g = gameById(S.now.gameId);
-    nowHtml = `<div class="panel" id="now-card">
-      <div class="panel-head"><span class="panel-title">Now playing</span><span class="tag playing">Live</span></div>
-      <div class="row" style="border:none;padding:0;min-height:64px">
-        <div style="display:flex;gap:14px;align-items:center;min-width:0">
-          <div class="tile-cover" style="width:46px;height:60px;aspect-ratio:auto;font-size:16px;border-radius:6px">${g ? coverHtml(g) : esc(gameInitials(S.now.name))}</div>
-          <div class="row-main">
-            <div class="row-name" style="font-size:16px;font-weight:600">${esc(S.now.name)}</div>
-            <div class="row-sub">Session started ${esc(fmtDateTime(S.now.startedAt))}</div>
-          </div>
-        </div>
-        <div class="row-num" style="font-size:22px" id="now-card-elapsed"></div>
-      </div>
-    </div>`;
-  }
+  const streakHtml = st > 0 ? `<span class="streak">${icon("flame", "icon-sm")}${st}-day streak</span>` : "No active streak";
+  const addBtn = `<button class="btn" id="add-game-btn">${icon("plus")}Add game</button>`;
 
   view.innerHTML = `
-    <div class="title-row">
-      <div><h1>Overview</h1><div class="sub">${st > 0 ? st + (st === 1 ? " day streak" : " day streak") : "No active streak"}</div></div>
-      <button class="btn" id="add-game-btn">Add game</button>
-    </div>
-    ${nowHtml}
+    ${pageHead("overview", "Overview", streakHtml, addBtn)}
+    ${S.now ? nowCardHtml() : ""}
     <div class="kpis">
-      ${kpi("Today", fmtDur(t.today))}
-      ${kpi("This week", fmtDur(t.week))}
-      ${kpi("This month", fmtDur(t.month))}
-      ${kpi("All time", fmtDur(t.allTime))}
+      ${kpi("Today", fmtDur(t.today), "", "clock")}
+      ${kpi("This week", fmtDur(t.week), "", "calendar")}
+      ${kpi("This month", fmtDur(t.month), "", "insights")}
+      ${kpi("All time", fmtDur(t.allTime), "", "stack")}
     </div>
     <div class="panel">
-      <div class="panel-head"><span class="panel-title">Last 14 days</span><span class="sub">${t.backfill > 0 ? fmtDur(t.backfill) + " backfilled" : ""}</span></div>
+      <div class="panel-head">${panelTitle("insights", "Last 14 days")}<span class="sub">${t.backfill > 0 ? fmtDur(t.backfill) + " backfilled" : "Daily playtime"}</span></div>
       <div id="overview-bars"></div>
     </div>
     <div class="grid-2">
       <div class="panel">
-        <div class="panel-head"><span class="panel-title">Top games</span></div>
+        <div class="panel-head">${panelTitle("trophy", "Top games")}${top.length ? `<a class="panel-link" href="#/library">Library${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
         <div class="row-list" id="top-games"></div>
       </div>
       <div class="panel">
-        <div class="panel-head"><span class="panel-title">Recent sessions</span><a class="sub" href="#/sessions">All sessions</a></div>
+        <div class="panel-head">${panelTitle("sessions", "Recent sessions")}${recent.length ? `<a class="panel-link" href="#/sessions">All sessions${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
         <div class="row-list" id="recent-sessions"></div>
       </div>
     </div>`;
@@ -122,24 +108,33 @@ function renderOverview(view) {
   })));
 
   const topEl = view.querySelector("#top-games");
-  if (!top.length) topEl.innerHTML = `<div class="empty">No sessions yet</div>`;
-  else topEl.innerHTML = top.map(x => `
-    <div class="row" data-game="${esc(x.g.id)}" style="cursor:pointer">
-      <div class="row-main"><span class="row-name">${esc(x.g.name)}</span></div>
+  if (!top.length) topEl.innerHTML = emptyHtml("trophy", "No sessions yet");
+  else topEl.innerHTML = top.map((x, i) => `
+    <div class="row row-click" data-game="${esc(x.g.id)}" tabindex="0" role="link">
+      <div class="row-lead">
+        <span class="rank">${i + 1}</span>
+        <span class="row-name">${esc(x.g.name)}</span>
+      </div>
       <span class="row-num">${fmtDur(x.secs)}</span>
     </div>`).join("");
-  topEl.querySelectorAll("[data-game]").forEach(r => r.addEventListener("click", () => navTo("#/game/" + r.dataset.game)));
+  bindActivate(topEl, "[data-game]", r => navTo("#/game/" + r.dataset.game));
 
   const recEl = view.querySelector("#recent-sessions");
-  if (!recent.length) recEl.innerHTML = `<div class="empty">No sessions yet</div>`;
-  else recEl.innerHTML = recent.map(s => `
+  if (!recent.length) recEl.innerHTML = emptyHtml("sessions", "No sessions yet");
+  else recEl.innerHTML = recent.map(s => {
+    const name = gameName(s.gameId);
+    return `
     <div class="row">
-      <div class="row-main">
-        <span class="row-name">${esc(gameName(s.gameId))}</span>
-        <span class="row-sub">${esc(fmtDateTime(s.start))} · ${sourceLabel(s.source)}</span>
+      <div class="row-lead">
+        ${avatarHtml(name, "avatar-sm")}
+        <div class="row-main">
+          <span class="row-name">${esc(name)}</span>
+          <span class="row-sub">${esc(fmtDateTime(s.start))} · ${sourceLabel(s.source)}</span>
+        </div>
       </div>
       <span class="row-num">${fmtDur(s.seconds)}</span>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 
   view.querySelector("#add-game-btn").addEventListener("click", () => openGameDialog());
 

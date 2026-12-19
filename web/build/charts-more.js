@@ -12,7 +12,7 @@
     if (!total) {
       const d = document.createElement("div");
       d.className = "empty";
-      d.textContent = "No sessions yet";
+      d.innerHTML = icon("sessions") + "<span>No sessions yet</span>";
       container.appendChild(d);
       return;
     }

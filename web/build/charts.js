@@ -74,7 +74,7 @@ const CH = (() => {
   function empty(container, msg) {
     const d = document.createElement("div");
     d.className = "empty";
-    d.textContent = msg;
+    d.innerHTML = icon("sessions") + "<span>" + msg + "</span>";
     container.appendChild(d);
   }
 

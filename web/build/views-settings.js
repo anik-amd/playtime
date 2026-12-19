@@ -1,47 +1,51 @@
 function renderSettings(view) {
   const s = S.settings || {};
   const theme = s.theme || "system";
+  const themes = [["system", "monitor", "System"], ["light", "sun", "Light"], ["dark", "moon", "Dark"]];
   view.innerHTML = `
-    <div class="title-row"><div><h1>Settings</h1></div></div>
+    ${pageHead("settings", "Settings", "Local configuration")}
     <div class="panel">
-      <div class="panel-head"><span class="panel-title">Appearance</span></div>
-      <div class="seg" id="theme-seg">
-        ${["system", "light", "dark"].map(t => `<button data-theme="${t}" class="${theme === t ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}
+      <div class="panel-head">${panelTitle("monitor", "Appearance")}</div>
+      <div class="seg" id="theme-seg" role="group" aria-label="Theme">
+        ${themes.map(([value, ic, label]) => `<button type="button" data-theme="${value}" class="${theme === value ? "on" : ""}" aria-pressed="${theme === value}">${icon(ic, "icon-sm")}${label}</button>`).join("")}
       </div>
     </div>
     <div class="panel">
-      <div class="panel-head"><span class="panel-title">Tracking</span></div>
+      <div class="panel-head">${panelTitle("activity", "Tracking")}</div>
       <div class="grid-2">
-        <div class="field"><label>Alt-tab grace (seconds)</label><input class="input" id="s-grace" type="number" min="0" value="${s.graceSeconds || 60}"></div>
-        <div class="field"><label>Idle threshold (seconds)</label><input class="input" id="s-idle" type="number" min="10" value="${s.idleSeconds || 180}"></div>
-        <div class="field"><label>Poll interval (ms)</label><input class="input" id="s-poll" type="number" min="500" value="${s.pollMilliseconds || 3000}"></div>
-        <div class="field"><label>Start with Windows</label><select class="select" id="s-autostart">
+        <div class="field"><label for="s-grace">Alt-tab grace (seconds)</label><input class="input" id="s-grace" type="number" min="0" value="${s.graceSeconds || 60}"></div>
+        <div class="field"><label for="s-idle">Idle threshold (seconds)</label><input class="input" id="s-idle" type="number" min="10" value="${s.idleSeconds || 180}"></div>
+        <div class="field"><label for="s-poll">Poll interval (ms)</label><input class="input" id="s-poll" type="number" min="500" value="${s.pollMilliseconds || 3000}"></div>
+        <div class="field"><label for="s-autostart">Start with Windows</label><select class="select" id="s-autostart">
           <option value="true" ${s.autostart ? "selected" : ""}>On</option>
           <option value="false" ${s.autostart ? "" : "selected"}>Off</option>
         </select></div>
-        <div class="field"><label>Data folder</label><input class="input" id="s-data" value="${esc(s.dataDir || "")}" placeholder="Documents\\playtime"></div>
+        <div class="field field-wide"><label for="s-data">Data folder</label><input class="input" id="s-data" value="${esc(s.dataDir || "")}" placeholder="Documents\\playtime"></div>
       </div>
-      <button class="btn" id="s-save-tracking">Save</button>
+      <div class="panel-actions">
+        <button class="btn" id="s-save-tracking">${icon("check")}Save</button>
+      </div>
     </div>
     <div class="panel">
-      <div class="panel-head"><span class="panel-title">Metadata (IGDB)</span><span class="tag">${s.igdbConfigured ? "Configured" : "Not connected"}</span></div>
+      <div class="panel-head">${panelTitle("key", "Metadata (IGDB)")}<span class="tag ${s.igdbConfigured ? "st-completed" : ""}">${icon(s.igdbConfigured ? "check" : "info", "icon-sm")}${s.igdbConfigured ? "Configured" : "Not connected"}</span></div>
       <div class="grid-2">
-        <div class="field"><label>Client ID</label><input class="input" id="s-igdb-id" name="igdb-client-id" autocomplete="off" placeholder="${s.igdbConfigured ? "Configured" : ""}"></div>
-        <div class="field"><label>Client Secret</label><input class="input" id="s-igdb-secret" name="igdb-client-secret" type="password" autocomplete="new-password" placeholder="${s.igdbConfigured ? "Configured" : ""}"></div>
+        <div class="field"><label for="s-igdb-id">Client ID</label><input class="input" id="s-igdb-id" name="igdb-client-id" autocomplete="off" placeholder="${s.igdbConfigured ? "Configured" : ""}"></div>
+        <div class="field"><label for="s-igdb-secret">Client Secret</label><input class="input" id="s-igdb-secret" name="igdb-client-secret" type="password" autocomplete="new-password" placeholder="${s.igdbConfigured ? "Configured" : ""}"></div>
       </div>
-      <div style="display:flex;align-items:center;gap:12px">
-        <button class="btn" id="s-save-meta">Save keys</button>
-        <span class="sub">Stored locally, never synced.</span>
-        <span class="sub" style="margin-left:auto">Game data from <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB.com</a></span>
+      <div class="panel-actions">
+        <button class="btn" id="s-save-meta">${icon("check")}Save keys</button>
+        <span class="sub">${icon("shield", "icon-sm")}Stored locally, never synced.</span>
+        <span class="sub panel-aside">Game data from <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB.com</a></span>
       </div>
     </div>
     <div class="panel">
-      <div class="panel-head"><span class="panel-title">Data</span></div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn btn-ghost" id="s-export">Export JSON</button>
-        <button class="btn btn-ghost" id="s-import-btn">Import JSON</button>
+      <div class="panel-head">${panelTitle("database", "Data")}</div>
+      <div class="panel-actions">
+        <button class="btn btn-ghost" id="s-export">${icon("download")}Export JSON</button>
+        <button class="btn btn-ghost" id="s-import-btn">${icon("upload")}Import JSON</button>
         <input type="file" id="s-import-file" accept="application/json,.json" hidden>
       </div>
+      <div class="sub" style="margin-top:10px">Games, sessions, and journal entries in one JSON file.</div>
     </div>`;
 
   view.querySelectorAll("#theme-seg button").forEach(b => b.addEventListener("click", async () => {
