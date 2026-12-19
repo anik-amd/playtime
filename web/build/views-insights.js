@@ -185,10 +185,14 @@ function renderInsights(view) {
     CH.share(genreEl, genreParts);
     bindShareLegend(view.querySelector("#insights-genre-legend"), genreParts, genreTotal);
   }
+  const redraw = () => {
+    view.classList.remove("view-enter");
+    renderInsights(view);
+  };
   view.querySelectorAll("#period-seg [data-days]").forEach(b => b.addEventListener("click", () => {
     renderInsights.range = { days: Number(b.dataset.days), from: "", to: "" };
     renderInsights.customOpen = false;
-    render();
+    redraw();
   }));
   const customBtn = view.querySelector("#period-seg [data-custom]");
   if (customBtn) customBtn.addEventListener("click", () => {
@@ -201,13 +205,13 @@ function renderInsights(view) {
       r.from = localDateKey(from);
       r.to = localDateKey(to);
     }
-    render();
+    redraw();
   });
   const applyBtn = view.querySelector("#range-apply");
   if (applyBtn) applyBtn.addEventListener("click", () => {
     const from = view.querySelector("#range-from").value;
     const to = view.querySelector("#range-to").value;
     renderInsights.range = { days: 0, from, to };
-    render();
+    redraw();
   });
 }

@@ -195,7 +195,15 @@
 .accent-swatch:hover { transform: scale(1.08); }
 .accent-swatch.on { border-color: var(--cds-text-primary); }
 .accent-swatch:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
-.picker { border: 1px solid var(--cds-border-subtle); border-radius: 10px; overflow: hidden; background: var(--cds-layer-01); }
+.combo-trigger { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--cds-border-subtle); border-radius: 6px; background: var(--cds-field); color: var(--cds-text-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: border-color var(--t-fast) var(--ease); }
+.combo-trigger:hover { border-color: var(--cds-border-strong); }
+.combo-trigger:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: -1px; }
+.combo-trigger > .icon { margin-left: auto; color: var(--cds-text-secondary); }
+.combo-value { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.combo-value .picker-name { flex: 1; }
+.combo-empty { color: var(--cds-text-placeholder); }
+.combo-panel { margin-top: 6px; border: 1px solid var(--cds-border-subtle); border-radius: 10px; overflow: hidden; background: var(--cds-layer-01); animation: dialog-in var(--t-fast) var(--ease) both; }
+.combo-panel[hidden] { display: none; }
 .picker-controls { display: flex; gap: 8px; padding: 8px; background: var(--cds-layer-02); border-bottom: 1px solid var(--cds-border-subtle); }
 .picker-controls .input { flex: 1; min-width: 0; }
 .picker-list { max-height: 216px; overflow-y: auto; padding: 4px; overscroll-behavior: contain; }

@@ -45,23 +45,96 @@ function journalPickerRow(g, selected) {
   </button>`;
 }
 
+function bindJournalCombo(selection) {
+  const trigger = document.getElementById("dlg-journal-trigger");
+  const value = document.getElementById("dlg-journal-value");
+  const panel = document.getElementById("dlg-journal-panel");
+  const filter = document.getElementById("dlg-journal-filter");
+  const installed = document.getElementById("dlg-journal-installed");
+  const list = document.getElementById("dlg-journal-list");
+  if (!trigger || !value || !panel || !filter || !installed || !list) return;
+
+  const renderValue = () => {
+    const g = gameById(selection.id);
+    value.innerHTML = g
+      ? `${gameThumb(g.id, "game-thumb-sm")}<span class="picker-name">${esc(g.name)}</span>`
+      : `<span class="picker-name combo-empty">Choose a game</span>`;
+  };
+
+  const setOpen = open => {
+    panel.hidden = !open;
+    trigger.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      draw();
+      filter.focus();
+    }
+  };
+
+  const draw = () => {
+    const q = filter.value.trim().toLowerCase();
+    const state = installed.value;
+    const games = S.games
+      .filter(g => !q || g.name.toLowerCase().includes(q))
+      .filter(g => state === "all" || (state === "installed" ? g.installed : !g.installed))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    list.innerHTML = games.length
+      ? games.map(g => journalPickerRow(g, g.id === selection.id)).join("")
+      : `<div class="picker-empty">No games match</div>`;
+    list.querySelectorAll("[data-game-id]").forEach(row => row.addEventListener("click", () => {
+      selection.id = row.dataset.gameId;
+      renderValue();
+      setOpen(false);
+      trigger.focus();
+    }));
+  };
+
+  const onDown = e => {
+    if (!document.body.contains(panel)) {
+      document.removeEventListener("mousedown", onDown);
+      return;
+    }
+    const combo = document.getElementById("dlg-journal-combo");
+    if (combo && !combo.contains(e.target)) setOpen(false);
+  };
+
+  trigger.addEventListener("click", () => setOpen(panel.hidden));
+  filter.addEventListener("input", draw);
+  installed.addEventListener("change", draw);
+  filter.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !panel.hidden) {
+      e.stopPropagation();
+      setOpen(false);
+      trigger.focus();
+    }
+  });
+  document.addEventListener("mousedown", onDown);
+  renderValue();
+}
+
 function openJournalDialog(gameId, existing) {
   const j = existing || {};
   const dateVal = j.datePlayed ? new Date(j.datePlayed).toISOString().slice(0, 10) : localDateKey(new Date());
-  const needsGame = !gameId && !existing;
-  let chosen = gameId || "";
+  const pickGame = !existing;
+  const selection = { id: gameId || "" };
   openDialog(existing ? "Edit journal" : "Add journal", `
-    ${needsGame ? `<div class="field"><label for="dlg-journal-filter">Game</label>
-      <div class="picker">
-        <div class="picker-controls">
-          <input class="input" id="dlg-journal-filter" placeholder="Search games…" autocomplete="off">
-          <select class="select" id="dlg-journal-installed" aria-label="Install state">
-            <option value="all">All</option>
-            <option value="installed">Installed</option>
-            <option value="not">Not installed</option>
-          </select>
+    ${pickGame ? `<div class="field">
+      <label id="dlg-journal-label">Game</label>
+      <div class="combo" id="dlg-journal-combo">
+        <button type="button" class="combo-trigger" id="dlg-journal-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="dlg-journal-label">
+          <span class="combo-value" id="dlg-journal-value"></span>
+          ${icon("chevronDown", "icon-sm")}
+        </button>
+        <div class="combo-panel" id="dlg-journal-panel" hidden>
+          <div class="picker-controls">
+            <input class="input" id="dlg-journal-filter" placeholder="Search games…" autocomplete="off">
+            <select class="select" id="dlg-journal-installed" aria-label="Install state">
+              <option value="all">All</option>
+              <option value="installed">Installed</option>
+              <option value="not">Not installed</option>
+            </select>
+          </div>
+          <div class="picker-list" id="dlg-journal-list" role="listbox" aria-label="Games"></div>
         </div>
-        <div class="picker-list" id="dlg-journal-list" role="listbox" aria-label="Games"></div>
       </div>
     </div>` : ""}
     <div class="field"><label>Title</label><input class="input" name="title" value="${esc(j.title || "")}"></div>
@@ -71,7 +144,7 @@ function openJournalDialog(gameId, existing) {
       <button type="button" class="btn btn-ghost" id="dlg-cancel">${icon("close")}Cancel</button>
       <button type="submit" class="btn">${icon(existing ? "check" : "plus")}${existing ? "Save" : "Add entry"}</button>
     </div>`, async fd => {
-    const target = gameId || chosen;
+    const target = selection.id;
     if (!target) throw new Error("Choose a game first");
     const body = {
       id: j.id || "",
@@ -85,33 +158,7 @@ function openJournalDialog(gameId, existing) {
   });
   const cancel = document.getElementById("dlg-cancel");
   if (cancel) cancel.addEventListener("click", closeDialog);
-  const filter = document.getElementById("dlg-journal-filter");
-  const installed = document.getElementById("dlg-journal-installed");
-  const list = document.getElementById("dlg-journal-list");
-  if (!filter || !installed || !list) return;
-  const draw = () => {
-    const q = filter.value.trim().toLowerCase();
-    const state = installed.value;
-    const games = S.games
-      .filter(g => !q || g.name.toLowerCase().includes(q))
-      .filter(g => state === "all" || (state === "installed" ? g.installed : !g.installed))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    if (!games.some(g => g.id === chosen)) chosen = games.length ? games[0].id : "";
-    list.innerHTML = games.length
-      ? games.map(g => journalPickerRow(g, g.id === chosen)).join("")
-      : `<div class="picker-empty">No games match</div>`;
-    list.querySelectorAll("[data-game-id]").forEach(row => row.addEventListener("click", () => {
-      chosen = row.dataset.gameId;
-      list.querySelectorAll("[data-game-id]").forEach(x => {
-        const on = x.dataset.gameId === chosen;
-        x.classList.toggle("selected", on);
-        x.setAttribute("aria-selected", on ? "true" : "false");
-      });
-    }));
-  };
-  filter.addEventListener("input", draw);
-  installed.addEventListener("change", draw);
-  draw();
+  if (pickGame) bindJournalCombo(selection);
 }
 
 function renderJournal(view) {
