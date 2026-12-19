@@ -194,6 +194,7 @@ func menuWindowProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		runMenuAction(int(wparam))
 		return 0
 	case wmMouseMove:
+		procSetCursor.Call(arrowCursor())
 		y := int32(int16(uint16(lparam >> 16)))
 		if i := menuItemAt(y); i != menu.hover {
 			menu.hover = i
