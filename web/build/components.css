@@ -98,11 +98,11 @@
 .tag.st-abandoned { color: var(--cds-text-secondary); background: var(--cds-layer-02); }
 .tag.st-wishlist { color: var(--accent); background: color-mix(in oklab, var(--accent) 12%, transparent); }
 
-.stars { display: inline-flex; gap: 1px; }
+.stars { display: inline-flex; gap: 4px; }
 .star { display: inline-grid; place-items: center; padding: 2px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; color: var(--cds-text-placeholder); line-height: 1; transition: color var(--t-fast) var(--ease); }
-.star .icon { width: 19px; height: 19px; }
-.star.on { color: var(--star); }
-.star:hover { color: var(--star); }
+.star .icon { width: 24px; height: 24px; }
+.star.on { color: var(--accent); }
+.star:hover { color: var(--accent); }
 .star:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 0; }
 
 .status-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--cds-layer-02); border: 1px solid var(--cds-border-subtle); border-radius: 8px; padding: 3px; }
