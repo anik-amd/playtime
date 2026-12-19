@@ -82,13 +82,20 @@ function openGameDialog(existing) {
     }, [name, fmtDur(g.totalSeconds || 0)]);
   });
 
+  const exeInput = form.querySelector("#dlg-exe");
+  const installedSelect = form.querySelector("#dlg-installed");
+  const syncInstalled = () => {
+    if (installedSelect && exeInput && exeInput.value.trim()) installedSelect.value = "true";
+  };
+  if (exeInput) exeInput.addEventListener("input", syncInstalled);
+
   const browse = form.querySelector("#dlg-browse");
   if (browse) browse.addEventListener("click", async () => {
     try {
       const picked = await api("POST", "/api/pick-exe", {});
       if (picked && picked.path) {
-        const exeInput = form.querySelector("#dlg-exe");
         exeInput.value = picked.path;
+        syncInstalled();
         const nameInput = form.querySelector("input[name=name]");
         if (isEmulatorPath(picked.path)) {
           const patternInput = form.querySelector("#dlg-pattern");
