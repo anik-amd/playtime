@@ -123,6 +123,9 @@ func TestGameSessionJournalFlow(t *testing.T) {
 	if rec := env.do("GET", "/api/games/"+created.ID, nil); rec.Code != http.StatusNotFound {
 		t.Fatalf("deleted game status = %d", rec.Code)
 	}
+	if len(env.st.SegmentsFor(created.ID)) != 0 || len(env.st.JournalsFor(created.ID)) != 0 {
+		t.Fatal("game children were not deleted")
+	}
 }
 
 func TestSettingsThemeAndAutostart(t *testing.T) {

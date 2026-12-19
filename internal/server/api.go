@@ -62,7 +62,20 @@ func (s *Server) handleSaveGame(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDeleteGame(w http.ResponseWriter, r *http.Request) {
-	if err := s.opts.Store.DeleteGame(r.PathValue("id")); err != nil {
+	id := r.PathValue("id")
+	for _, seg := range s.opts.Store.SegmentsFor(id) {
+		if err := s.opts.Store.DeleteSegment(seg.ID); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}
+	for _, j := range s.opts.Store.JournalsFor(id) {
+		if err := s.opts.Store.DeleteJournal(j.ID); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}
+	if err := s.opts.Store.DeleteGame(id); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}

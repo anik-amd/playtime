@@ -40,6 +40,7 @@ function openGameDialog(existing) {
       <div class="sub" style="margin-top:6px">Game data from <a href="https://store.steampowered.com" target="_blank" rel="noopener noreferrer">Steam</a> and <a href="https://thegamesdb.net" target="_blank" rel="noopener noreferrer">TheGamesDB</a></div>
     </div>
     <div class="dialog-actions">
+      ${existing ? `<button type="button" class="btn btn-danger" id="dlg-delete">${icon("trash")}Delete game</button>` : ""}
       <button type="button" class="btn btn-ghost" id="dlg-cancel">${icon("close")}Cancel</button>
       <button type="submit" class="btn">${icon(existing ? "check" : "plus")}${existing ? "Save" : "Add game"}</button>
     </div>`, async fd => {
@@ -71,6 +72,15 @@ function openGameDialog(existing) {
   const form = document.querySelector("#dlg-form");
   const cancel = document.getElementById("dlg-cancel");
   if (cancel) cancel.addEventListener("click", closeDialog);
+  const del = form.querySelector("#dlg-delete");
+  if (del) del.addEventListener("click", () => {
+    const name = g.name || "this game";
+    confirmDialog("Delete game", `Remove "${name}" from your library? Its sessions and journal entries are deleted too.`, "Delete", async () => {
+      await api("DELETE", "/api/games/" + g.id);
+      await load();
+      navTo("#/library");
+    }, [name, fmtDur(g.totalSeconds || 0)]);
+  });
 
   const browse = form.querySelector("#dlg-browse");
   if (browse) browse.addEventListener("click", async () => {
