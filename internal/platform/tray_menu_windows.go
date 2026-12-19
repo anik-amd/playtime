@@ -12,11 +12,11 @@ import (
 
 const (
 	menuClassName  = "PlaytimeMenuWindow"
-	menuWidth      = 232
-	menuItemHeight = 38
-	menuPad        = 6
-	menuSeparator  = 9
-	menuTextPad    = 16
+	menuWidth      = 196
+	menuItemHeight = 30
+	menuPad        = 4
+	menuSeparator  = 7
+	menuTextPad    = 12
 
 	wmActivate      = 0x0006
 	wmPaint         = 0x000F
@@ -59,7 +59,6 @@ var (
 	menuCallback            = syscall.NewCallback(menuWindowProc)
 	procShowWindow          = user32.NewProc("ShowWindow")
 	procInvalidateRect      = user32.NewProc("InvalidateRect")
-	procSetWindowRgn        = user32.NewProc("SetWindowRgn")
 	procSetForegroundWindow = user32.NewProc("SetForegroundWindow")
 	procGetCursorPos        = user32.NewProc("GetCursorPos")
 	procSetCapture          = user32.NewProc("SetCapture")
@@ -172,8 +171,6 @@ func (t *Tray) showMenu(owner uintptr) {
 		return
 	}
 	menu.hwnd = hwnd
-	rgn, _, _ := procCreateRoundRectRgn.Call(0, 0, uintptr(w+1), uintptr(h+1), 12, 12)
-	procSetWindowRgn.Call(hwnd, rgn, 1)
 	procShowWindow.Call(hwnd, swShow)
 	procSetForegroundWindow.Call(hwnd)
 	procSetCapture.Call(hwnd)

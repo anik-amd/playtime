@@ -75,14 +75,14 @@ func makeFont(height int32, face string) uintptr {
 
 func menuFontHandle() uintptr {
 	if menuFont == 0 {
-		menuFont = makeFont(-14, "Segoe UI")
+		menuFont = makeFont(-13, "Segoe UI")
 	}
 	return menuFont
 }
 
 func menuIconFontHandle() uintptr {
 	if menuIconFont == 0 {
-		menuIconFont = makeFont(-16, "Segoe MDL2 Assets")
+		menuIconFont = makeFont(-14, "Segoe MDL2 Assets")
 	}
 	return menuIconFont
 }
@@ -105,7 +105,7 @@ func drawMenuRow(hdc uintptr, rc rect, it menuItem, selected bool) {
 		brush, _, _ := procCreateSolidBrush.Call(menuHoverBg)
 		oldPen, _, _ := procSelectObject.Call(hdc, pen)
 		oldBrush, _, _ := procSelectObject.Call(hdc, brush)
-		procRoundRect.Call(hdc, uintptr(rc.Left), uintptr(rc.Top+1), uintptr(rc.Right), uintptr(rc.Bottom-1), 8, 8)
+		procRoundRect.Call(hdc, uintptr(rc.Left), uintptr(rc.Top+1), uintptr(rc.Right), uintptr(rc.Bottom-1), 6, 6)
 		procSelectObject.Call(hdc, oldPen)
 		procSelectObject.Call(hdc, oldBrush)
 		procDeleteObject.Call(brush)
@@ -123,11 +123,11 @@ func drawMenuRow(hdc uintptr, rc rect, it menuItem, selected bool) {
 	if font := menuIconFontHandle(); font != 0 {
 		procSelectObject.Call(hdc, font)
 	}
-	drawText(hdc, it.glyph, rect{rc.Left + 14, rc.Top, rc.Left + 38, rc.Bottom}, iconColor)
+	drawText(hdc, it.glyph, rect{rc.Left + 12, rc.Top, rc.Left + 32, rc.Bottom}, iconColor)
 	if font := menuFontHandle(); font != 0 {
 		procSelectObject.Call(hdc, font)
 	}
-	drawText(hdc, it.label, rect{rc.Left + 40, rc.Top, rc.Right - 12, rc.Bottom}, textColor)
+	drawText(hdc, it.label, rect{rc.Left + 34, rc.Top, rc.Right - 10, rc.Bottom}, textColor)
 }
 
 func drawMenu(hwnd uintptr) {
@@ -142,7 +142,7 @@ func drawMenu(hwnd uintptr) {
 	pos := int32(menuPad)
 	for i, it := range menu.items {
 		if it.separator {
-			fillRectColor(hdc, rect{menuPad + 14, pos + 4, rc.Right - menuPad - 14, pos + 5}, menuSeparatorLine)
+			fillRectColor(hdc, rect{menuPad + 12, pos + 3, rc.Right - menuPad - 12, pos + 4}, menuSeparatorLine)
 			pos += menuSeparator
 			continue
 		}
