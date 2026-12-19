@@ -42,6 +42,7 @@ function timelineItemHtml(e) {
     : `<button class="btn btn-ghost btn-icon btn-sm" data-edit-journal="${esc(e.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>`;
   return `<div class="tl-item">
     ${time}
+    <div class="tl-rail"><span class="history-line"></span></div>
     <div class="tl-item-main">${gameThumb(e.gameId, "game-thumb-sm")}${main}${action}</div>
   </div>`;
 }

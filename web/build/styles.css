@@ -154,17 +154,18 @@ h2 { font-size: var(--fs-h2); font-weight: 600; }
 .dialog-actions .btn-danger { margin-right: auto; }
 .history-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--cds-border-strong); background: var(--cds-layer-01); flex: 0 0 auto; }
 .history-dot.now { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
-.history-line { flex: 1; width: 2px; background: var(--cds-border-subtle); margin: 4px 0; }
+.history-line { flex: 1; width: 2px; background: var(--cds-border-strong); margin: 4px 0 0; }
 .history-total { color: var(--cds-text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
 .history-span { margin-left: auto; color: var(--cds-text-placeholder); font-size: 11px; font-variant-numeric: tabular-nums; }
 .tl { display: flex; flex-direction: column; }
 .tl-day { display: grid; grid-template-columns: 128px 16px minmax(0, 1fr); column-gap: 12px; }
 .tl-date-col { grid-column: 1; grid-row: 1; font-size: 14px; font-weight: 600; padding-top: 2px; }
-.tl-rail { grid-column: 2; grid-row: 1 / -1; display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
+.tl-rail { grid-column: 2; display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
 .tl-day-head { grid-column: 3; grid-row: 1; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-top: 2px; }
-.tl-item { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; padding-top: 8px; }
+.tl-item { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: stretch; padding-top: 8px; }
+.tl-item .tl-rail { padding-top: 0; }
 .tl-item:last-child { padding-bottom: 22px; }
-.tl-time { grid-column: 1; display: flex; flex-direction: column; gap: 1px; color: var(--cds-text-secondary); font-size: var(--fs-small); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.tl-time { grid-column: 1; justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; color: var(--cds-text-secondary); font-size: var(--fs-small); font-variant-numeric: tabular-nums; padding-top: 2px; text-align: right; }
 .tl-time-dur { color: var(--cds-text-placeholder); font-size: 11px; }
 .tl-item-main { grid-column: 3; display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .tl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
