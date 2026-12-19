@@ -37,6 +37,7 @@
   --side-accent: var(--accent);
   --side-text: #161616;
   --side-text-strong: #000000;
+  --cds-focus: color-mix(in oklab, var(--accent) 75%, var(--cds-text-primary));
 }
 
 [data-accent="blue"] { --accent-base: var(--accent-blue); }
@@ -85,7 +86,7 @@ button, a, input, select, textarea, [tabindex] { touch-action: manipulation; }
 
 .icon { width: 18px; height: 18px; flex: 0 0 auto; display: inline-block; vertical-align: middle; }
 .icon-sm { width: 15px; height: 15px; }
-:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 1px; }
 
 .shell {
   display: grid;

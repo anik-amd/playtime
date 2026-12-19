@@ -121,7 +121,7 @@
 }
 .input::placeholder, .textarea::placeholder { color: var(--cds-text-placeholder); }
 .input:hover, .select:hover, .textarea:hover { border-color: var(--cds-border-strong); }
-.input:focus, .select:focus, .textarea:focus { outline: 2px solid var(--cds-focus); outline-offset: -1px; }
+.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .select {
   appearance: none;
   padding-right: 30px;
