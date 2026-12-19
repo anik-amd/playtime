@@ -60,15 +60,14 @@ function tileHtml(g) {
 
 function listRowHtml(g) {
   const status = g.status ? statusTag(g.status) : `<span class="tile-nostatus">No status</span>`;
-  const rating = g.rating ? `<span class="tile-rating star-on">${icon("star", "icon-sm")}<span>${g.rating}</span></span>` : "";
-  const last = g.lastPlayed ? `<span class="row-sub">${icon("clock", "icon-sm")}${esc(fmtDate(g.lastPlayed))}</span>` : "";
+  const rating = g.rating ? `<span class="tile-rating star-on">${icon("star", "icon-sm")}<span>${g.rating}</span></span>` : `<span class="tile-none">—</span>`;
+  const last = g.lastPlayed ? esc(fmtDate(g.lastPlayed)) : `<span class="tile-none">Never</span>`;
   return `<div class="game-list-row" data-id="${esc(g.id)}" tabindex="0" role="link">
-    ${gameThumb(g.id)}
-    <div class="row-main">
-      <span class="row-name">${esc(g.name)}</span>
-      <span class="row-sub">${status}${rating}${last}${g.installed ? "" : `<span class="tile-missing">${icon("monitor", "icon-sm")}Not installed</span>`}</span>
-    </div>
-    <span class="row-num game-list-time">${fmtDur(g.totalSeconds || 0)}</span>
+    <span class="game-list-game">${gameThumb(g.id)}<span class="row-main"><span class="row-name">${esc(g.name)}</span>${g.installed ? "" : `<span class="row-sub">${icon("monitor", "icon-sm")}Not installed</span>`}</span></span>
+    <span class="game-list-cell">${status}</span>
+    <span class="game-list-cell">${rating}</span>
+    <span class="game-list-cell">${last}</span>
+    <span class="game-list-cell num">${fmtDur(g.totalSeconds || 0)}</span>
   </div>`;
 }
 
@@ -183,13 +182,16 @@ function renderLibrary(view) {
         : emptyHtml("library", tabEmptyMessage(f.tab));
       return;
     }
-    grid.innerHTML = list.map(libraryLayout === "list" ? listRowHtml : tileHtml).join("");
+    grid.innerHTML = libraryLayout === "list"
+      ? `<div class="game-list-head"><span>Game</span><span>Status</span><span>Rating</span><span>Last played</span><span class="num">Playtime</span></div>` + list.map(listRowHtml).join("")
+      : list.map(tileHtml).join("");
     bindActivate(grid, "[data-id]", t => navTo("#/game/" + t.dataset.id));
   }
 
   view.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
     libraryFilter.tab = b.dataset.tab;
     libraryFilter.status = "";
+    view.classList.remove("view-enter");
     renderLibrary(view);
   }));
   [q, inst, stat, rate, sort, genre, platform, year, developer].forEach(el => {

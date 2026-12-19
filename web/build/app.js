@@ -181,6 +181,8 @@ function render() {
   view.classList.remove("view-enter");
   void view.offsetWidth;
   view.classList.add("view-enter");
+  clearTimeout(render.enterTimer);
+  render.enterTimer = setTimeout(() => view.classList.remove("view-enter"), 400);
   if (ROUTE.name === "overview") renderOverview(view);
   else if (ROUTE.name === "library") renderLibrary(view);
   else if (ROUTE.name === "game") renderDetail(view, ROUTE.id);
