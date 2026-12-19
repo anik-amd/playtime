@@ -7,7 +7,6 @@ import (
 	"runtime"
 	"sync"
 	"syscall"
-	"unicode/utf16"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -244,15 +243,4 @@ func trayWindowProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 	}
 	r, _, _ := procDefWindowProcW.Call(hwnd, msg, wparam, lparam)
 	return r
-}
-
-func copyUTF16(dst []uint16, s string) {
-	enc := utf16.Encode([]rune(s))
-	if len(enc) > len(dst)-1 {
-		enc = enc[:len(dst)-1]
-	}
-	for i := range dst {
-		dst[i] = 0
-	}
-	copy(dst, enc)
 }

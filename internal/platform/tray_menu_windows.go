@@ -20,6 +20,7 @@ const (
 
 	wmActivate      = 0x0006
 	wmPaint         = 0x000F
+	wmSetCursor     = 0x0020
 	wmKeyDown       = 0x0100
 	wmMouseMove     = 0x0200
 	wmMouseActivate = 0x0021
@@ -39,6 +40,7 @@ const (
 
 type menuItem struct {
 	label     string
+	glyph     string
 	action    int
 	separator bool
 }
@@ -84,36 +86,6 @@ func ensureMenuClass() {
 		}
 		procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
 	})
-}
-
-func menuSize() (int32, int32) {
-	h := int32(menuPad * 2)
-	for _, it := range menu.items {
-		if it.separator {
-			h += menuSeparator
-		} else {
-			h += menuItemHeight
-		}
-	}
-	return menuWidth, h
-}
-
-func menuItemAt(y int32) int {
-	pos := int32(menuPad)
-	for i, it := range menu.items {
-		h := int32(menuItemHeight)
-		if it.separator {
-			h = menuSeparator
-		}
-		if y >= pos && y < pos+h {
-			if it.separator {
-				return -1
-			}
-			return i
-		}
-		pos += h
-	}
-	return -1
 }
 
 func hideMenu() {
@@ -166,15 +138,17 @@ func (t *Tray) showMenu(owner uintptr) {
 		return
 	}
 	pauseLabel := "Pause tracking"
+	pauseGlyph := "\uE769"
 	if t.pausedFn != nil && t.pausedFn() {
 		pauseLabel = "Resume tracking"
+		pauseGlyph = "\uE768"
 	}
 	menu.items = []menuItem{
-		{label: "Open dashboard", action: menuOpen},
-		{label: pauseLabel, action: menuPause},
+		{label: "Open dashboard", glyph: "\uE80F", action: menuOpen},
+		{label: pauseLabel, glyph: pauseGlyph, action: menuPause},
 		{separator: true},
-		{label: "Restart playtime", action: menuRestart},
-		{label: "Quit playtime", action: menuQuit},
+		{label: "Restart playtime", glyph: "\uE72C", action: menuRestart},
+		{label: "Quit playtime", glyph: "\uE7E8", action: menuQuit},
 	}
 	menu.tray = t
 	menu.hover = -1
@@ -208,6 +182,9 @@ func (t *Tray) showMenu(owner uintptr) {
 
 func menuWindowProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 	switch msg {
+	case wmSetCursor:
+		procSetCursor.Call(arrowCursor())
+		return 1
 	case wmMouseActivate:
 		return maActivate
 	case wmActivate:
