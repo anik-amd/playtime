@@ -3,98 +3,219 @@
 package platform
 
 import (
+	"sync"
 	"syscall"
-	"unicode/utf16"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
 
-var (
-	procCreatePopupMenu     = user32.NewProc("CreatePopupMenu")
-	procAppendMenuW         = user32.NewProc("AppendMenuW")
-	procTrackPopupMenu      = user32.NewProc("TrackPopupMenu")
-	procDestroyMenu         = user32.NewProc("DestroyMenu")
-	procGetCursorPos        = user32.NewProc("GetCursorPos")
-	procSetForegroundWindow = user32.NewProc("SetForegroundWindow")
-	procGetProcAddress      = kernel32.NewProc("GetProcAddress")
-	uxtheme                 = windows.NewLazySystemDLL("uxtheme.dll")
-	procSetWindowTheme      = uxtheme.NewProc("SetWindowTheme")
-)
-
 const (
-	mfSeparator = 0x00000800
-	menuRestart = 4
+	menuClassName  = "PlaytimeMenuWindow"
+	menuWidth      = 232
+	menuItemHeight = 38
+	menuPad        = 6
+	menuSeparator  = 9
+	menuTextPad    = 16
+
+	wmActivate      = 0x0006
+	wmPaint         = 0x000F
+	wmKeyDown       = 0x0100
+	wmMouseMove     = 0x0200
+	wmMouseActivate = 0x0021
+
+	waInactive  = 0
+	maActivate  = 1
+	swShow      = 5
+	wsPopup     = 0x80000000
+	wsExTopmost = 0x00000008
+	wsExTool    = 0x00000080
+	vkEscape    = 0x1B
+	smCXScreen  = 0
+	smCYScreen  = 1
 )
 
-func uxthemeOrdinal(ordinal uintptr) uintptr {
-	if err := uxtheme.Load(); err != nil {
-		return 0
-	}
-	addr, _, _ := procGetProcAddress.Call(uxtheme.Handle(), ordinal)
-	return addr
+type menuItem struct {
+	label     string
+	action    int
+	separator bool
 }
 
-func enableDarkMenu(hwnd uintptr) {
-	if addr := uxthemeOrdinal(135); addr != 0 {
-		syscall.Syscall(addr, 1, 2, 0, 0)
+type menuState struct {
+	hwnd  uintptr
+	items []menuItem
+	hover int
+	tray  *Tray
+}
+
+var (
+	menu                    menuState
+	menuClassOnce           sync.Once
+	menuCallback            = syscall.NewCallback(menuWindowProc)
+	procShowWindow          = user32.NewProc("ShowWindow")
+	procInvalidateRect      = user32.NewProc("InvalidateRect")
+	procSetWindowRgn        = user32.NewProc("SetWindowRgn")
+	procSetForegroundWindow = user32.NewProc("SetForegroundWindow")
+	procGetCursorPos        = user32.NewProc("GetCursorPos")
+)
+
+func ensureMenuClass() {
+	menuClassOnce.Do(func() {
+		hInstance, _, _ := procGetModuleHandleW.Call(0)
+		className, _ := windows.UTF16PtrFromString(menuClassName)
+		wc := wndClassExW{
+			CbSize:    uint32(unsafe.Sizeof(wndClassExW{})),
+			Style:     0x00020000,
+			WndProc:   menuCallback,
+			Instance:  hInstance,
+			ClassName: className,
+		}
+		procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
+	})
+}
+
+func menuSize() (int32, int32) {
+	h := int32(menuPad * 2)
+	for _, it := range menu.items {
+		if it.separator {
+			h += menuSeparator
+		} else {
+			h += menuItemHeight
+		}
 	}
-	if addr := uxthemeOrdinal(136); addr != 0 {
-		syscall.Syscall(addr, 2, hwnd, 1, 0)
+	return menuWidth, h
+}
+
+func menuItemAt(y int32) int {
+	pos := int32(menuPad)
+	for i, it := range menu.items {
+		h := int32(menuItemHeight)
+		if it.separator {
+			h = menuSeparator
+		}
+		if y >= pos && y < pos+h {
+			if it.separator {
+				return -1
+			}
+			return i
+		}
+		pos += h
 	}
-	theme, err := windows.UTF16PtrFromString("DarkMode_Explorer")
-	if err != nil {
+	return -1
+}
+
+func hideMenu() {
+	if menu.hwnd != 0 {
+		hwnd := menu.hwnd
+		menu.hwnd = 0
+		procDestroyWindow.Call(hwnd)
+	}
+}
+
+func runMenuAction(action int) {
+	t := menu.tray
+	if t == nil {
 		return
 	}
-	procSetWindowTheme.Call(hwnd, uintptr(unsafe.Pointer(theme)), 0)
+	switch action {
+	case menuOpen:
+		if t.onOpen != nil {
+			go t.onOpen()
+		}
+	case menuPause:
+		if t.onTogglePause != nil {
+			go t.onTogglePause()
+		}
+	case menuRestart:
+		if t.onRestart != nil {
+			go t.onRestart()
+		}
+	case menuQuit:
+		if t.onQuit != nil {
+			go t.onQuit()
+		}
+	}
 }
 
-func copyUTF16(dst []uint16, s string) {
-	enc := utf16.Encode([]rune(s))
-	if len(enc) > len(dst)-1 {
-		enc = enc[:len(dst)-1]
-	}
-	for i := range dst {
-		dst[i] = 0
-	}
-	copy(dst, enc)
-}
-
-func (t *Tray) showMenu(hwnd uintptr) {
-	if t.darkFn != nil && t.darkFn() {
-		enableDarkMenu(hwnd)
-	}
-	menu, _, _ := procCreatePopupMenu.Call()
-	if menu == 0 {
+func (t *Tray) showMenu(owner uintptr) {
+	ensureMenuClass()
+	if menu.hwnd != 0 {
+		hideMenu()
 		return
 	}
-	defer procDestroyMenu.Call(menu)
-	openLabel, _ := windows.UTF16PtrFromString("Open dashboard")
 	pauseLabel := "Pause tracking"
 	if t.pausedFn != nil && t.pausedFn() {
 		pauseLabel = "Resume tracking"
 	}
-	pausePtr, _ := windows.UTF16PtrFromString(pauseLabel)
-	restartLabel, _ := windows.UTF16PtrFromString("Restart playtime")
-	quitLabel, _ := windows.UTF16PtrFromString("Quit playtime")
-	procAppendMenuW.Call(menu, 0, menuOpen, uintptr(unsafe.Pointer(openLabel)))
-	procAppendMenuW.Call(menu, 0, menuPause, uintptr(unsafe.Pointer(pausePtr)))
-	procAppendMenuW.Call(menu, mfSeparator, 0, 0)
-	procAppendMenuW.Call(menu, 0, menuRestart, uintptr(unsafe.Pointer(restartLabel)))
-	procAppendMenuW.Call(menu, 0, menuQuit, uintptr(unsafe.Pointer(quitLabel)))
+	menu.items = []menuItem{
+		{label: "Open dashboard", action: menuOpen},
+		{label: pauseLabel, action: menuPause},
+		{separator: true},
+		{label: "Restart playtime", action: menuRestart},
+		{label: "Quit playtime", action: menuQuit},
+	}
+	menu.tray = t
+	menu.hover = -1
+	w, h := menuSize()
 	var pt point
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
-	procSetForegroundWindow.Call(hwnd)
-	cmd, _, _ := procTrackPopupMenu.Call(menu, tpmReturnCmd|tpmNoNotify|tpmRightButton, uintptr(pt.X), uintptr(pt.Y), 0, hwnd, 0)
-	procPostMessageW.Call(hwnd, 0, 0, 0)
-	switch cmd {
-	case menuOpen:
-		go t.onOpen()
-	case menuPause:
-		go t.onTogglePause()
-	case menuRestart:
-		go t.onRestart()
-	case menuQuit:
-		go t.onQuit()
+	x, y := int32(pt.X), int32(pt.Y)
+	sw, _, _ := procGetSystemMetrics.Call(smCXScreen)
+	sh, _, _ := procGetSystemMetrics.Call(smCYScreen)
+	if x+int32(w) > int32(sw) {
+		x = int32(sw) - int32(w)
 	}
+	if y+int32(h) > int32(sh) {
+		y = int32(sh) - int32(h)
+	}
+	hInstance, _, _ := procGetModuleHandleW.Call(0)
+	className, _ := windows.UTF16PtrFromString(menuClassName)
+	hwnd, _, _ := procCreateWindowExW.Call(wsExTopmost|wsExTool, uintptr(unsafe.Pointer(className)), 0, wsPopup, uintptr(x), uintptr(y), uintptr(w), uintptr(h), owner, 0, hInstance, 0)
+	if hwnd == 0 {
+		return
+	}
+	menu.hwnd = hwnd
+	rgn, _, _ := procCreateRoundRectRgn.Call(0, 0, uintptr(w+1), uintptr(h+1), 12, 12)
+	procSetWindowRgn.Call(hwnd, rgn, 1)
+	procShowWindow.Call(hwnd, swShow)
+	procSetForegroundWindow.Call(hwnd)
+	procInvalidateRect.Call(hwnd, 0, 0)
+}
+
+func menuWindowProc(hwnd, msg, wparam, lparam uintptr) uintptr {
+	switch msg {
+	case wmMouseActivate:
+		return maActivate
+	case wmActivate:
+		if uint32(wparam)&0xFFFF == waInactive {
+			hideMenu()
+		}
+		return 0
+	case wmMouseMove:
+		y := int32(int16(uint16(lparam >> 16)))
+		if i := menuItemAt(y); i != menu.hover {
+			menu.hover = i
+			procInvalidateRect.Call(hwnd, 0, 0)
+		}
+		return 0
+	case wmLButtonUp:
+		y := int32(int16(uint16(lparam >> 16)))
+		action := 0
+		if i := menuItemAt(y); i >= 0 {
+			action = menu.items[i].action
+		}
+		hideMenu()
+		runMenuAction(action)
+		return 0
+	case wmKeyDown:
+		if wparam == vkEscape {
+			hideMenu()
+		}
+		return 0
+	case wmPaint:
+		drawMenu(hwnd)
+		return 0
+	}
+	r, _, _ := procDefWindowProcW.Call(hwnd, msg, wparam, lparam)
+	return r
 }

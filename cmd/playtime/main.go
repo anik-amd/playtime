@@ -153,20 +153,10 @@ func main() {
 		restartOnce.Do(func() { close(restartRequested) })
 		quit()
 	}
-	darkFn := func() bool {
-		c := getCfg()
-		if c.Theme == app.ThemeDark {
-			return true
-		}
-		if c.Theme == app.ThemeLight {
-			return false
-		}
-		return platform.SystemUsesDarkTheme()
-	}
 
 	tray, trayErr := platform.NewTray("playtime", func() bool { return getCfg().Paused }, func() {
 		_ = platform.OpenURL(dashboardURL)
-	}, togglePause, requestRestart, quit, darkFn)
+	}, togglePause, requestRestart, quit)
 	if trayErr != nil {
 		log.Println("tray:", trayErr)
 	}

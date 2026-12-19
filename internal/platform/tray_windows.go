@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"sync"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -44,9 +45,7 @@ const (
 	menuOpen       = 1
 	menuPause      = 2
 	menuQuit       = 3
-	tpmRightButton = 0x0002
-	tpmNoNotify    = 0x0080
-	tpmReturnCmd   = 0x0100
+	menuRestart    = 4
 	idiApplication = 32512
 	hwndMessage    = ^uintptr(2)
 	trayClassName  = "PlaytimeTrayWindow"
@@ -111,7 +110,6 @@ type Tray struct {
 	onTogglePause func()
 	onRestart     func()
 	onQuit        func()
-	darkFn        func() bool
 }
 
 var (
@@ -121,8 +119,8 @@ var (
 	trayCallback  = syscall.NewCallback(trayWindowProc)
 )
 
-func NewTray(tooltip string, pausedFn func() bool, onOpen, onTogglePause, onRestart, onQuit func(), darkFn func() bool) (*Tray, error) {
-	t := &Tray{pausedFn: pausedFn, onOpen: onOpen, onTogglePause: onTogglePause, onRestart: onRestart, onQuit: onQuit, darkFn: darkFn}
+func NewTray(tooltip string, pausedFn func() bool, onOpen, onTogglePause, onRestart, onQuit func()) (*Tray, error) {
+	t := &Tray{pausedFn: pausedFn, onOpen: onOpen, onTogglePause: onTogglePause, onRestart: onRestart, onQuit: onQuit}
 	trayMu.Lock()
 	trayActive = t
 	trayMu.Unlock()
@@ -246,4 +244,15 @@ func trayWindowProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 	}
 	r, _, _ := procDefWindowProcW.Call(hwnd, msg, wparam, lparam)
 	return r
+}
+
+func copyUTF16(dst []uint16, s string) {
+	enc := utf16.Encode([]rune(s))
+	if len(enc) > len(dst)-1 {
+		enc = enc[:len(dst)-1]
+	}
+	for i := range dst {
+		dst[i] = 0
+	}
+	copy(dst, enc)
 }
