@@ -90,7 +90,7 @@ button, a, input, select, textarea, [tabindex] { touch-action: manipulation; }
 
 .shell {
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: var(--side-width, 236px) minmax(0, 1fr);
   min-height: 100vh;
   background: var(--cds-background);
   color: var(--cds-text-primary);

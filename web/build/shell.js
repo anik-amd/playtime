@@ -68,9 +68,58 @@ function initMenu() {
   window.addEventListener("hashchange", () => setMenuOpen(false));
 }
 
+function readSideWidth() {
+  try {
+    const v = Number(localStorage.getItem("pt-side-width"));
+    return v >= 180 && v <= 380 ? v : 236;
+  } catch { return 236; }
+}
+
+function saveSideWidth(w) {
+  try { localStorage.setItem("pt-side-width", String(w)); } catch {}
+}
+
+function setSideWidth(w) {
+  const shell = document.querySelector(".shell");
+  if (shell) shell.style.setProperty("--side-width", w + "px");
+}
+
+function initResizer() {
+  const handle = document.getElementById("sidebar-resizer");
+  const shell = document.querySelector(".shell");
+  if (!handle || !shell) return;
+  setSideWidth(readSideWidth());
+  let startX = 0, startW = 0;
+  const onMove = e => {
+    const w = Math.max(180, Math.min(380, startW + e.clientX - startX));
+    shell.style.setProperty("--side-width", w + "px");
+  };
+  const onUp = () => {
+    document.removeEventListener("pointermove", onMove);
+    document.removeEventListener("pointerup", onUp);
+    document.body.classList.remove("resizing");
+    const w = parseInt(shell.style.getPropertyValue("--side-width"), 10);
+    if (w) saveSideWidth(w);
+  };
+  handle.addEventListener("pointerdown", e => {
+    if (shell.classList.contains("collapsed")) return;
+    e.preventDefault();
+    startX = e.clientX;
+    startW = document.getElementById("sidebar").getBoundingClientRect().width;
+    document.body.classList.add("resizing");
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+  });
+  handle.addEventListener("dblclick", () => {
+    setSideWidth(236);
+    saveSideWidth(236);
+  });
+}
+
 function initShell() {
   setSidebarCollapsed(readCollapsed());
   initMenu();
+  initResizer();
   const btn = document.getElementById("collapse-btn");
   if (btn) btn.addEventListener("click", () => {
     const collapsed = !document.querySelector(".shell").classList.contains("collapsed");
