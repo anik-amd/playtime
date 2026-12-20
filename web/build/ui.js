@@ -54,9 +54,18 @@ function kpi(label, value, unit, iconName) {
 function starHtml(rating) {
   let out = "";
   for (let i = 1; i <= 5; i++) {
-    out += `<button type="button" class="star ${i <= rating ? "on" : ""}" data-star="${i}" aria-label="${i} star${i > 1 ? "s" : ""}">${icon("star")}</button>`;
+    out += `<button type="button" class="star ${i <= rating ? "on" : ""} ${i === rating ? "peak" : ""}" style="--i:${i}" data-star="${i}" aria-label="${i} star${i > 1 ? "s" : ""}">${icon("star")}</button>`;
   }
   return out;
+}
+
+function applyStars(row, rating) {
+  if (!row) return;
+  row.querySelectorAll(".star").forEach(x => {
+    const i = Number(x.dataset.star);
+    x.classList.toggle("on", i <= rating);
+    x.classList.toggle("peak", i === rating);
+  });
 }
 
 function bindActivate(root, selector, handler) {

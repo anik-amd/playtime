@@ -102,10 +102,6 @@ function renderDetail(view, id) {
     <div class="panel">
       <div class="panel-head">${panelTitle("insights", "Last 30 days")}</div>
       <div id="detail-bars"></div>
-    </div>
-    <div class="panel">
-      <div class="panel-head">${panelTitle("sessions", "Sessions")}<span class="sub">${segs.length === 1 ? "1 session" : segs.length + " sessions"}</span></div>
-      <div id="detail-sessions"></div>
     </div>`;
 
   const timelineHtml = `<div id="detail-timeline"></div>`;
@@ -121,11 +117,30 @@ function renderDetail(view, id) {
     renderDetail(view, id);
   }));
 
+  const starsRow = view.querySelector("#rating-stars");
   view.querySelectorAll("#rating-stars .star").forEach(st => st.addEventListener("click", async () => {
     const r = Number(st.dataset.star);
-    await api("POST", "/api/games", { ...g, rating: g.rating === r ? 0 : r });
-    await load();
+    const next = g.rating === r ? 0 : r;
+    const prev = g.rating;
+    g.rating = next;
+    applyStars(starsRow, next);
+    try {
+      const saved = await api("POST", "/api/games", { ...g, rating: g.rating });
+      g.rating = saved.rating;
+      applyStars(starsRow, g.rating);
+    } catch (err) {
+      g.rating = prev;
+      applyStars(starsRow, prev);
+      alert(err.message);
+    }
   }));
+  if (starsRow) {
+    starsRow.querySelectorAll(".star").forEach(st => st.addEventListener("mouseenter", () => {
+      const n = Number(st.dataset.star);
+      starsRow.querySelectorAll(".star").forEach(x => x.classList.toggle("hot", Number(x.dataset.star) <= n));
+    }));
+    starsRow.addEventListener("mouseleave", () => starsRow.querySelectorAll(".star").forEach(x => x.classList.remove("hot")));
+  }
   view.querySelectorAll("[data-status]").forEach(b => b.addEventListener("click", async () => {
     const s = b.dataset.status;
     if (g.status === s) return;
@@ -153,23 +168,6 @@ function renderDetail(view, id) {
 
   if (tab === "stats") {
     CH.bars(view.querySelector("#detail-bars"), dailyForGame);
-    const sEl = view.querySelector("#detail-sessions");
-    if (!segs.length) sEl.innerHTML = emptyHtml("sessions", "No sessions yet");
-    else sEl.innerHTML = segs.slice(0, 50).map(s => `
-      <div class="row">
-        <div class="row-main">
-          <span class="row-name">${esc(fmtDateTime(s.start))}</span>
-          <span class="row-sub">${sourceLabel(s.source)}</span>
-        </div>
-        <div class="row-end">
-          <span class="row-num">${fmtDur(s.seconds)}</span>
-          <button class="btn btn-ghost btn-icon btn-sm row-action" data-edit-session="${esc(s.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>
-        </div>
-      </div>`).join("");
-    sEl.querySelectorAll("[data-edit-session]").forEach(b => b.addEventListener("click", () => {
-      const s = segs.find(x => x.id === b.dataset.editSession);
-      openEntryDialog(g.id, { session: s });
-    }));
     return;
   }
 
