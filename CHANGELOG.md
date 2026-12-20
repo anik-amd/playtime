@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.2.0 - 2026-12-20
+
+### Added
+
+- Desktop window built on WebView2, with a tray toggle, restart, and close/minimize behavior settings.
+- Timeline page unifying sessions and journal notes, plus a per-game timeline tab.
+- One entry dialog for logging a session with an optional journal note, with in-place editing and delete.
+- Steam Store metadata search with no key, and an optional TheGamesDB tier for retro and emulated games.
+- Executable and window-title picking when adding a game, with emulator autofill.
+- Library list view, journal search, insight date ranges, and extra insight charts.
+- Pastel accent palette, light sidebar in light mode, resizable sidebar, and dialog animations.
+- Image proxy so metadata covers always load, and cover aspect preserved on detail pages.
+
+### Changed
+
+- Settings rebuilt as compact rows, with the metadata key as the only credential.
+- App mark is an orange space invader that follows the accent color.
+- Sessions and journals now live under History and are edited from one popup.
+- Search and library filters are responsive, and filters collapse behind a button.
+
+### Fixed
+
+- Tray menu no longer crashes or swallows the chosen action, and its cursor is the arrow.
+- Native file and folder pickers open in front.
+- Single-instance locking is per data folder, so dev and production run side by side.
+- Timeline rail is continuous and its dots sit on the line.
+- View transitions no longer replay when switching tabs or filters.
+
+## 0.1.0
+
+- Initial playtime tracker: foreground session tracking, library, ratings, statuses, journal, insights, tray icon, and event-log storage.

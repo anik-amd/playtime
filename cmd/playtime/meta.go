@@ -3,7 +3,6 @@ package main
 import (
 	"crypto/sha1"
 	"encoding/hex"
-	"path/filepath"
 	"strings"
 	"sync"
 
@@ -11,7 +10,8 @@ import (
 )
 
 func instanceLockName(root string) string {
-	sum := sha1.Sum([]byte(strings.ToLower(filepath.Clean(root))))
+	norm := strings.ToLower(strings.TrimRight(strings.ReplaceAll(root, `\`, "/"), "/"))
+	sum := sha1.Sum([]byte(norm))
 	return `Local\playtime-` + hex.EncodeToString(sum[:])[:12]
 }
 

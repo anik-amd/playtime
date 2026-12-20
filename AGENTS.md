@@ -69,6 +69,12 @@ The Steam Store API is the default metadata source and needs no key. TheGamesDB 
 - One feature per commit.
 - **Never commit or push unless the user explicitly asks.** If work is done and no commit was requested, stop and report.
 
+## Branches and releases
+
+- Do feature work on the `dev` branch; `master` is the stable line. CI runs on `master` pushes and pull requests to it, not on every `dev` push.
+- Bump `app.Version` and add a `CHANGELOG.md` section with every significant update.
+- Release: merge `dev` into `master`, tag `v<version>`, push the tag. The release workflow builds the Windows zip and publishes a GitHub release from the matching changelog section.
+
 ## Run locally
 
 Development runs on its own data, config, and port, so it never touches real saves:
