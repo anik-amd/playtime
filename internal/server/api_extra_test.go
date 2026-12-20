@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"playtime/internal/metadata"
 )
 
 func TestAccentInjectedAndExposed(t *testing.T) {
@@ -91,6 +93,27 @@ func TestMetadataSearchPickAndApply(t *testing.T) {
 	}
 	if rec := env.do("POST", "/api/steam/apply", map[string]any{"gameId": game.ID, "result": map[string]any{"source": "igdb", "sourceId": 4, "name": "X"}}); rec.Code != http.StatusBadRequest {
 		t.Fatalf("unknown source status = %d", rec.Code)
+	}
+}
+
+func TestMergeMetadataKeepsCover(t *testing.T) {
+	base := metadata.Result{Source: "steam", SourceID: 1, Name: "A"}
+	detail := metadata.Result{Source: "steam", SourceID: 1, CoverURL: "https://example.test/y.jpg"}
+	got := mergeMetadata(base, detail)
+	if got.CoverURL != detail.CoverURL || got.Name != "A" {
+		t.Fatalf("merged = %+v", got)
+	}
+}
+
+func TestRefreshMetadataValidation(t *testing.T) {
+	env := newEnv(t)
+	if rec := env.do("POST", "/api/games/missing/refresh", map[string]any{}); rec.Code != http.StatusNotFound {
+		t.Fatalf("missing game status = %d", rec.Code)
+	}
+	var game GameView
+	env.decode(env.do("POST", "/api/games", map[string]any{"name": "Celeste"}), &game)
+	if rec := env.do("POST", "/api/games/"+game.ID+"/refresh", map[string]any{}); rec.Code != http.StatusNotImplemented {
+		t.Fatalf("refresh without client status = %d", rec.Code)
 	}
 }
 

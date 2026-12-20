@@ -26,19 +26,44 @@ func metadataFromResult(res metadata.Result, coverFile string) store.Metadata {
 	}
 }
 
-func (s *Server) downloadCover(ctx context.Context, coverURL string) (string, string) {
-	if coverURL == "" {
-		return "", ""
-	}
+func (s *Server) resolveCover(ctx context.Context, res metadata.Result) (string, string) {
 	client := s.metadataClient()
 	if client == nil {
 		return "", ""
 	}
-	name, err := client.DownloadCover(ctx, coverURL, s.opts.CoversDir)
-	if err != nil {
-		return "", err.Error()
+	lastErr := ""
+	if res.CoverURL != "" {
+		name, err := client.DownloadCover(ctx, res.CoverURL, s.opts.CoversDir)
+		if err == nil {
+			return name, ""
+		}
+		lastErr = err.Error()
 	}
-	return name, ""
+	other := metadata.SourceTGDB
+	if res.Source == metadata.SourceTGDB {
+		other = metadata.SourceSteam
+	}
+	results, err := client.Search(ctx, res.Name)
+	if err != nil {
+		return "", lastErr
+	}
+	for _, candidate := range results {
+		if candidate.Source != other {
+			continue
+		}
+		if detail, err := client.Detail(ctx, candidate.Source, candidate.SourceID); err == nil {
+			candidate = mergeMetadata(candidate, detail)
+		}
+		if candidate.CoverURL == "" {
+			continue
+		}
+		name, err := client.DownloadCover(ctx, candidate.CoverURL, s.opts.CoversDir)
+		if err == nil {
+			return name, ""
+		}
+		lastErr = err.Error()
+	}
+	return "", lastErr
 }
 
 func validAddStatus(status store.GameStatus) bool {
@@ -82,7 +107,7 @@ func (s *Server) handleMetadataAdd(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	coverFile, coverErr := s.downloadCover(r.Context(), res.CoverURL)
+	coverFile, coverErr := s.resolveCover(r.Context(), res)
 	exePath := strings.TrimSpace(body.ExePath)
 	g := store.Game{
 		ID:           store.NewID(),

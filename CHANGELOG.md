@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.3 - 2026-12-20
+
+### Added
+
+- Refresh button on a game to refetch its metadata and cover art.
+
+### Fixed
+
+- Covers fall back to the other metadata provider when the primary source has no portrait art.
+
 ## 0.2.2 - 2026-12-20
 
 ### Changed

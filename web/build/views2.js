@@ -81,6 +81,7 @@ function renderDetail(view, id) {
         <div class="detail-actions">
           ${g.exePath ? `<button class="btn" id="launch-btn">${icon("play")}Launch</button>` : ""}
           <button class="btn btn-ghost" id="add-entry-btn">${icon("plus")}Entry</button>
+          <button class="btn btn-ghost btn-icon" id="refresh-meta-btn" aria-label="Refresh metadata and cover" title="Refresh metadata and cover">${icon("refresh")}</button>
           <button class="btn btn-ghost" id="edit-btn">${icon("edit")}Edit</button>
         </div>
         ${dateChips.length ? `<div class="meta-chips">${dateChips.join("")}</div>` : ""}
@@ -161,6 +162,17 @@ function renderDetail(view, id) {
   }));
   view.querySelector("#edit-btn").addEventListener("click", () => openGameDialog(g));
   view.querySelector("#add-entry-btn").addEventListener("click", () => openEntryDialog(g.id));
+  const refreshBtn = view.querySelector("#refresh-meta-btn");
+  if (refreshBtn) refreshBtn.addEventListener("click", async () => {
+    refreshBtn.disabled = true;
+    try {
+      await api("POST", "/api/games/" + g.id + "/refresh", {});
+      await load();
+    } catch (err) {
+      refreshBtn.disabled = false;
+      alert(err.message);
+    }
+  });
   const launch = view.querySelector("#launch-btn");
   if (launch) launch.addEventListener("click", async () => {
     try { await api("POST", "/api/launch", { gameId: g.id }); } catch (e) { alert(e.message); }

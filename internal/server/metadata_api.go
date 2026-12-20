@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"playtime/internal/metadata"
+	"playtime/internal/store"
 )
 
 func (s *Server) metadataClient() *metadata.Client {
@@ -125,11 +126,70 @@ func (s *Server) handleMetadataApply(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	coverFile, coverErr := s.downloadCover(r.Context(), res.CoverURL)
+	coverFile, coverErr := s.resolveCover(r.Context(), res)
 	g.Metadata = metadataFromResult(res, coverFile)
 	if strings.TrimSpace(g.Name) == "" {
 		g.Name = res.Name
 	}
+	if err := s.opts.Store.SaveGame(g); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	saved, _ := s.opts.Store.Game(g.ID)
+	writeJSON(w, map[string]any{
+		"game":     gameView(saved, s.opts.Store.SegmentsFor(saved.ID)),
+		"coverErr": coverErr,
+	})
+}
+
+func resultFromGame(g store.Game) metadata.Result {
+	return metadata.Result{
+		Source:      g.Metadata.Source,
+		SourceID:    g.Metadata.SourceID,
+		Name:        g.Name,
+		Description: g.Metadata.Description,
+		Genres:      g.Metadata.Genres,
+		Platforms:   g.Metadata.Platforms,
+		Developer:   g.Metadata.Developer,
+		Publisher:   g.Metadata.Publisher,
+		Released:    g.Metadata.Released,
+	}
+}
+
+func (s *Server) handleRefreshMetadata(w http.ResponseWriter, r *http.Request) {
+	g, ok := s.opts.Store.Game(r.PathValue("id"))
+	if !ok {
+		writeError(w, http.StatusNotFound, "game not found")
+		return
+	}
+	client := s.metadataClient()
+	if client == nil {
+		writeError(w, http.StatusNotImplemented, "metadata not available")
+		return
+	}
+	res := resultFromGame(g)
+	if res.Source == "" || res.SourceID == 0 {
+		results, err := client.Search(r.Context(), g.Name)
+		if err != nil {
+			writeError(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		if len(results) == 0 {
+			writeError(w, http.StatusNotFound, "no metadata found")
+			return
+		}
+		res = mergeMetadata(res, results[0])
+	}
+	if detail, err := client.Detail(r.Context(), res.Source, res.SourceID); err == nil {
+		res = mergeMetadata(res, detail)
+	} else if results, err := client.Search(r.Context(), res.Name); err == nil && len(results) > 0 {
+		res = mergeMetadata(res, results[0])
+		if detail, err := client.Detail(r.Context(), res.Source, res.SourceID); err == nil {
+			res = mergeMetadata(res, detail)
+		}
+	}
+	coverFile, coverErr := s.resolveCover(r.Context(), res)
+	g.Metadata = metadataFromResult(res, coverFile)
 	if err := s.opts.Store.SaveGame(g); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
