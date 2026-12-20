@@ -6,6 +6,9 @@
 
 - Now playing uses a gamepad mark with a blinking live dot instead of a music-style equalizer.
 
+### Fixed
+
+- The now playing card keeps its label, game name, and time on one line at any sidebar width.
 ## 0.2.1 - 2026-12-20
 
 ### Changed
