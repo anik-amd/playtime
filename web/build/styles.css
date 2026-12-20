@@ -185,3 +185,5 @@ h2 { font-size: var(--fs-h2); font-weight: 600; }
 .record-value { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .record-label { font-size: 11px; color: var(--cds-text-secondary); }
 [data-nav] { cursor: pointer; }
+.check-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--fs-small); color: var(--cds-text-secondary); cursor: pointer; }
+.check-row input { accent-color: var(--accent); margin: 0; }

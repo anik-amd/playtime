@@ -4,6 +4,10 @@ function openGameDialog(existing) {
   const dateVal = iso => iso ? new Date(iso).toISOString().slice(0, 10) : "";
   const installed = existing ? !!g.installed : true;
   const currentStatus = existing ? (g.status || "") : "playing";
+  const storedPattern = g.titlePattern || "";
+  const generatedPattern = storedPattern.startsWith("(?i)");
+  const patternText = generatedPattern ? storedPattern.slice(4) : storedPattern;
+  const patternRegex = storedPattern !== "" && !generatedPattern;
   let pendingResult = null;
 
   openDialog(existing ? "Edit game" : "Add game", `
@@ -14,7 +18,10 @@ function openGameDialog(existing) {
         <button type="button" class="btn btn-ghost" id="dlg-browse">${icon("folder")}Browse</button>
       </div>
     </div>
-    <div class="field"><label for="dlg-pattern">Title pattern (regex, optional)</label><input class="input" name="titlePattern" id="dlg-pattern" value="${esc(g.titlePattern || "")}"></div>
+    <div class="field"><label for="dlg-pattern">Window title contains</label>
+      <input class="input" name="titlePattern" id="dlg-pattern" value="${esc(patternText)}">
+      <label class="check-row"><input type="checkbox" id="dlg-pattern-regex" ${patternRegex ? "checked" : ""}>Advanced: treat as regex</label>
+    </div>
     <div class="field"><label for="dlg-args">Launch arguments (optional)</label><input class="input" name="exeArgs" id="dlg-args" value="${esc(g.exeArgs || "")}"></div>
     <div class="grid-2">
       <div class="field"><label for="dlg-status">Status</label><select class="select" name="status" id="dlg-status">
@@ -49,7 +56,6 @@ function openGameDialog(existing) {
     const fields = {
       name: String(fd.get("name") || "").trim(),
       exePath: String(fd.get("exePath") || "").trim(),
-      titlePattern: String(fd.get("titlePattern") || "").trim(),
       exeArgs: String(fd.get("exeArgs") || "").trim(),
       status: String(fd.get("status") || ""),
       rating: Number(fd.get("rating") || 0),
@@ -57,6 +63,9 @@ function openGameDialog(existing) {
       startedAt: startedRaw ? new Date(startedRaw + "T12:00:00").toISOString() : null,
       endedAt: endedRaw ? new Date(endedRaw + "T12:00:00").toISOString() : null,
     };
+    const rawPattern = String(fd.get("titlePattern") || "").trim();
+    const advancedPattern = document.getElementById("dlg-pattern-regex").checked;
+    fields.titlePattern = rawPattern ? (advancedPattern ? rawPattern : "(?i)" + escapeRegex(rawPattern)) : "";
     let saved;
     if (existing) {
       saved = await api("POST", "/api/games", { ...g, ...fields });
@@ -99,8 +108,10 @@ function openGameDialog(existing) {
         const nameInput = form.querySelector("input[name=name]");
         if (isEmulatorPath(picked.path)) {
           const patternInput = form.querySelector("#dlg-pattern");
+          const regexBox = form.querySelector("#dlg-pattern-regex");
           const gameName = (g.name || (pendingResult && pendingResult.name) || nameInput.value || "").trim();
-          if (patternInput && !patternInput.value.trim() && gameName) patternInput.value = escapeRegex(gameName);
+          if (patternInput && !patternInput.value.trim() && gameName) patternInput.value = gameName;
+          if (regexBox) regexBox.checked = false;
         } else if (!nameInput.value.trim()) {
           const base = picked.path.split(/[\\/]/).pop().replace(/\.exe$/i, "");
           nameInput.value = base;

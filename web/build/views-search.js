@@ -1,4 +1,4 @@
-let searchState = { query: "", results: [], selected: null, detail: null, detailLoading: false, exePath: "", titlePattern: "", loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
+let searchState = { query: "", results: [], selected: null, detail: null, detailLoading: false, exePath: "", titlePattern: "", titleRegex: false, loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
 
 const ADD_STATUSES = [
   ["wishlist", "bookmark", "Wishlist"],
@@ -9,7 +9,7 @@ const ADD_STATUSES = [
 ];
 
 function emptySearchState() {
-  return { query: "", results: [], selected: null, detail: null, detailLoading: false, exePath: "", titlePattern: "", loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
+  return { query: "", results: [], selected: null, detail: null, detailLoading: false, exePath: "", titlePattern: "", titleRegex: false, loading: false, searched: false, error: "", timer: null, seq: 0, busy: false };
 }
 
 function libraryGameFor(r) {

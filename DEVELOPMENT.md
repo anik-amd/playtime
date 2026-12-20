@@ -58,3 +58,4 @@ Events are appended to `events\<deviceId>\<YYYY-MM-DD>.jsonl` under the OneDrive
 - Quit from the tray or the footer power button flushes the in-progress session, closes the tray, stops the HTTP server, and exits.
 - Linux: supported later via platform interfaces; not built now.
 - Work happens on the `dev` branch against a separate dev data folder and port (8098); releases are batched and cut from `master` with a version tag, never per change.
+- Window matching stores a case-insensitive escaped regex: the UI takes plain text by default and exposes raw regex behind an advanced toggle.

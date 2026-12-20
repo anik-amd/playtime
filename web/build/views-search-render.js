@@ -39,8 +39,9 @@ function searchDetailHtml(r) {
          </div>
        </div>
        <div class="field search-exe-field">
-         <label for="search-title">Window title pattern (optional)</label>
-         <input class="input" id="search-title" placeholder="Regex for emulators, e.g. Underground Rivals" value="${esc(searchState.titlePattern)}">
+         <label for="search-title">Window title contains (optional)</label>
+         <input class="input" id="search-title" placeholder="e.g. ULUS10007 or the game title" value="${esc(searchState.titlePattern)}">
+         <label class="check-row"><input type="checkbox" id="search-title-regex" ${searchState.titleRegex ? "checked" : ""}>Advanced: treat as regex</label>
        </div>
        <span class="add-actions-label">Add to library</span>
        <div class="add-actions">${ADD_STATUSES.map(([status, ic, label]) => `<button type="button" class="btn btn-ghost btn-sm" data-add-status="${status}" ${searchState.busy ? "disabled" : ""}>${icon(ic, "icon-sm")}${label}</button>`).join("")}</div>`;
@@ -105,6 +106,7 @@ function bindSearchBody(body) {
     searchState.selected = r;
     searchState.exePath = "";
     searchState.titlePattern = "";
+    searchState.titleRegex = false;
     loadSearchDetail(r);
   }));
   body.querySelectorAll("[data-quick]").forEach(btn => btn.addEventListener("click", () => {
@@ -112,12 +114,17 @@ function bindSearchBody(body) {
     if (r) addMetadataResult(r, "wishlist", "");
   }));
   body.querySelectorAll("[data-add-status]").forEach(btn => btn.addEventListener("click", () => {
-    if (searchState.selected) addMetadataResult(searchState.selected, btn.dataset.addStatus, searchState.exePath, searchState.titlePattern);
+    if (!searchState.selected) return;
+    const raw = searchState.titlePattern.trim();
+    const pattern = raw ? (searchState.titleRegex ? raw : "(?i)" + escapeRegex(raw)) : "";
+    addMetadataResult(searchState.selected, btn.dataset.addStatus, searchState.exePath, pattern);
   }));
   const exeInput = body.querySelector("#search-exe");
   if (exeInput) exeInput.addEventListener("input", () => { searchState.exePath = exeInput.value; });
   const titleInput = body.querySelector("#search-title");
   if (titleInput) titleInput.addEventListener("input", () => { searchState.titlePattern = titleInput.value; });
+  const titleRegex = body.querySelector("#search-title-regex");
+  if (titleRegex) titleRegex.addEventListener("change", () => { searchState.titleRegex = titleRegex.checked; });
   const browse = body.querySelector("#search-exe-browse");
   if (browse) browse.addEventListener("click", async () => {
     try {
@@ -126,8 +133,10 @@ function bindSearchBody(body) {
         searchState.exePath = picked.path;
         if (exeInput) exeInput.value = picked.path;
         if (isEmulatorPath(picked.path) && titleInput && !titleInput.value.trim()) {
-          searchState.titlePattern = escapeRegex(searchDetailInfo(searchState.selected).name);
+          searchState.titlePattern = searchDetailInfo(searchState.selected).name;
+          searchState.titleRegex = false;
           titleInput.value = searchState.titlePattern;
+          if (titleRegex) titleRegex.checked = false;
         }
       }
     } catch (err) { alert(err.message); }

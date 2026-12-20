@@ -52,7 +52,7 @@ The binary needs nothing else to run. Data lives in `<Documents>\playtime\` (syn
 
 1. Press **Ctrl K** or click **Search games** in the top bar.
 2. Search for a game, open a result to preview its details, then add it as Wishlist, Playing, Completed, Paused, or Abandoned. The **Wishlist** button on a result adds it directly.
-3. Pick the game's `.exe` (and a window title pattern for emulators) in the add panel so playtime is tracked automatically, or leave it empty for manual sessions only.
+3. Pick the game's `.exe` (and, for emulators, the window title to match) in the add panel so playtime is tracked automatically, or leave it empty for manual sessions only.
 4. Open the game later to edit dates, rating, status, or launch options.
 
 ## Metadata

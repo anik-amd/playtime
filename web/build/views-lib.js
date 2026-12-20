@@ -47,13 +47,12 @@ function collectMetaFacets() {
 function tileHtml(g) {
   const time = g.totalSeconds ? `<span class="tile-rating">${icon("clock", "icon-sm")}<span>${fmtDur(g.totalSeconds)}</span></span>` : `<span class="tile-none">No playtime</span>`;
   const rating = g.rating ? `<span class="tile-rating star-on">${icon("star", "icon-sm")}<span>${g.rating}</span></span>` : "";
-  const status = g.status ? statusTag(g.status) : `<span class="tile-nostatus">No status</span>`;
   return `<div class="tile" data-id="${esc(g.id)}" tabindex="0" role="link">
     <div class="tile-cover">${coverHtml(g)}</div>
     <div class="tile-body">
       <div class="tile-name" title="${esc(g.name)}">${esc(g.name)}</div>
       <div class="tile-meta">${time}${rating}</div>
-      <div class="tile-foot">${status}${g.installed ? "" : `<span class="tile-missing">${icon("monitor", "icon-sm")}Not installed</span>`}</div>
+      ${g.installed ? "" : `<div class="tile-foot"><span class="tile-missing">${icon("monitor", "icon-sm")}Not installed</span></div>`}
     </div>
   </div>`;
 }
