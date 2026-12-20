@@ -16,7 +16,7 @@ Lightweight game playtime tracker and library for Windows. Tracks what you play 
 
 ## Install
 
-Download `playtime-windows-amd64.zip` from Releases and run `playtime.exe`. The dashboard opens in your browser and playtime keeps running in the tray; the tray icon opens the dashboard, pauses tracking, or quits.
+Download `playtime-windows-amd64.zip` from Releases and run `playtime.exe`. The dashboard opens in a desktop window (WebView2) and playtime keeps running in the tray; the tray icon opens the dashboard, pauses tracking, restarts, or quits. Pass `-browser` to use your browser instead.
 
 Or install from PowerShell in a clone of this repository:
 
@@ -46,7 +46,7 @@ cd ..
 go build -ldflags "-H=windowsgui" -o playtime.exe ./cmd/playtime
 ```
 
-The binary needs nothing else to run. Data lives in `<Documents>\playtime\` (synced by OneDrive if you use it) and `%LOCALAPPDATA%\playtime\config.json`. Pass `-no-open` to skip opening the browser, or `-port 8081` to change the port (the dashboard uses `http://127.0.0.1:8080` by default).
+The binary needs nothing else to run. Data lives in `<Documents>\playtime\` (synced by OneDrive if you use it) and `%LOCALAPPDATA%\playtime\config.json`. Pass `-browser` to open the dashboard in your browser, `-no-open` to skip opening it, or `-port 8081` to change the port (the dashboard uses `http://127.0.0.1:8080` by default).
 
 ## Add a game
 

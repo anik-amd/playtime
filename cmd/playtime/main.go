@@ -27,7 +27,9 @@ func main() {
 	portFlag := flag.Int("port", 0, "override port")
 	versionFlag := flag.Bool("version", false, "print version")
 	autostartFlag := flag.Bool("autostart", false, "started at sign-in")
-	noOpenFlag := flag.Bool("no-open", false, "do not open the dashboard in the browser")
+	noOpenFlag := flag.Bool("no-open", false, "do not open the dashboard")
+	browserFlag := flag.Bool("browser", false, "open the dashboard in the browser instead of a window")
+	debugFlag := flag.Bool("debug", false, "enable webview developer tools")
 	flag.Parse()
 
 	if *versionFlag {
@@ -129,6 +131,7 @@ func main() {
 	go trackLoop(st, getCfg, setNow, stop, trackDone)
 
 	var tray *platform.Tray
+	var window *platform.Window
 	var httpSrv *http.Server
 	var quitOnce sync.Once
 	quitDone := make(chan struct{})
@@ -138,6 +141,9 @@ func main() {
 		quitOnce.Do(func() {
 			close(stop)
 			<-trackDone
+			if window != nil {
+				window.Close()
+			}
 			if tray != nil {
 				tray.Close()
 			}
@@ -153,10 +159,15 @@ func main() {
 		restartOnce.Do(func() { close(restartRequested) })
 		quit()
 	}
-
-	tray, trayErr := platform.NewTray("playtime", func() bool { return getCfg().Paused }, func() {
+	openDashboard := func() {
+		if window != nil {
+			window.Show()
+			return
+		}
 		_ = platform.OpenURL(dashboardURL)
-	}, togglePause, requestRestart, quit)
+	}
+
+	tray, trayErr := platform.NewTray("playtime", func() bool { return getCfg().Paused }, openDashboard, togglePause, requestRestart, quit)
 	if trayErr != nil {
 		log.Println("tray:", trayErr)
 	}
@@ -207,13 +218,25 @@ func main() {
 	fmt.Println("data:", root)
 	fmt.Println("open:", dashboardURL)
 	if !*noOpenFlag && !*autostartFlag {
-		go func() { _ = platform.OpenURL(dashboardURL) }()
+		if *browserFlag {
+			go func() { _ = platform.OpenURL(dashboardURL) }()
+		} else if w, err := platform.NewWindow("playtime", dashboardURL, filepath.Join(filepath.Dir(cfgPath), "webview2"), *debugFlag); err != nil {
+			log.Println("window:", err)
+			go func() { _ = platform.OpenURL(dashboardURL) }()
+		} else {
+			window = w
+		}
 	}
 	go func() {
 		if err := httpSrv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatal(err)
 		}
 	}()
+	if window != nil {
+		window.Run()
+		quit()
+		window.Destroy()
+	}
 	<-quitDone
 	select {
 	case <-restartRequested:

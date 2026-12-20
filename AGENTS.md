@@ -20,7 +20,7 @@ A lightweight Windows playtime tracker and game library: foreground-window sessi
 | Win32 APIs | `golang.org/x/sys/windows` | — |
 | CI | GitHub Actions (Ubuntu runners, cross-compile to Windows) | — |
 
-**Dependency rule:** no new dependencies without editing `AGENTS.md`. Pure stdlib preferred. The only external Go package allowed is `golang.org/x/sys/windows`. No SQLite, no ORM, no web framework, no chart library, no image library.
+**Dependency rule:** no new dependencies without editing `AGENTS.md`. Pure stdlib preferred. The only external Go packages allowed are `golang.org/x/sys/windows` and `github.com/jchv/go-webview2` (with its `go-winloader` transitive dependency) for the desktop window. No SQLite, no ORM, no web framework, no chart library, no image library.
 
 ## Module layout (dependency direction is one-way)
 
