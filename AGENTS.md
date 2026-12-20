@@ -72,7 +72,7 @@ The Steam Store API is the default metadata source and needs no key. TheGamesDB 
 ## Branches and releases
 
 - Do feature work on the `dev` branch; `master` is the stable line. CI runs on `master` pushes and pull requests to it, not on every `dev` push.
-- Bump `app.Version` and add a `CHANGELOG.md` section with every significant update.
+- **Never release per change.** Batch work on `dev`; bump `app.Version`, add the `CHANGELOG.md` section, merge into `master`, and tag `v<version>` only when the user asks for a release or a significant batch is finished. Until then `app.Version` stays at the last released version.
 - Release: merge `dev` into `master`, tag `v<version>`, push the tag. The release workflow builds the Windows zip and publishes a GitHub release from the matching changelog section.
 
 ## Run locally
@@ -83,6 +83,8 @@ Development runs on its own data, config, and port, so it never touches real sav
 go build -ldflags "-H=windowsgui" -o dist\playtime-dev.exe ./cmd/playtime
 dist\playtime-dev.exe -data %TEMP%\opencode\pt-demo -config %TEMP%\opencode\pt-dev-config.json -port 8098 -no-open
 ```
+
+- **Never use the production data folder or config for development or testing.** All checks run against the dev instance above on the `dev` branch. Production data (see below) changes only on an explicit request, after a graceful quit.
 
 ## Deploy on this machine
 
