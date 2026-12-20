@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 - 2026-12-20
+
+### Changed
+
+- Now playing lives in a sidebar card with a live equalizer and elapsed time, shown only while a game is tracked.
+- The top bar is now a centered search field.
+
+### Fixed
+
+- Stray tab-row scrollbar and a broken sidebar CSS block.
 ## 0.2.0 - 2026-12-20
 
 ### Added

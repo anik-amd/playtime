@@ -179,24 +179,25 @@ function openDialog(title, bodyHtml, onSubmit, opts) {
   if (first) first.focus();
 }
 
-function renderNowPill() {
-  const box = document.getElementById("now-pill");
-  box.classList.toggle("live", !!S.now);
-  if (!S.now) {
-    box.innerHTML = `<span class="dot"></span><span>Not playing</span>`;
-  } else {
-    box.innerHTML = `<span class="dot live"></span>
-      <span class="now-tag">Now playing</span>
-      <span class="name">${esc(S.now.name)}</span>
-      <span id="now-elapsed" class="num"></span>`;
-    updateLiveClock();
-  }
+function renderNow() {
+  const box = document.getElementById("side-now");
+  if (!box) return;
+  box.hidden = !S.now;
+  if (!S.now) return;
+  const paused = S.settings && S.settings.paused;
+  box.innerHTML = `
+    <span class="side-now-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span class="side-now-text">
+      <span class="side-now-label">${paused ? "Paused" : "Now playing"}</span>
+      <span class="side-now-name">${esc(S.now.name)}</span>
+    </span>
+    <span class="side-now-time" id="side-now-time"></span>`;
+  updateLiveClock();
 }
-
 
 function updateLiveClock() {
   if (!S.now) return;
-  const el = document.getElementById("now-elapsed");
+  const el = document.getElementById("side-now-time");
   if (!el) return;
   const elapsed = Math.floor((Date.now() - new Date(S.now.startedAt).getTime()) / 1000);
   el.textContent = fmtDur(elapsed);
@@ -205,7 +206,7 @@ function updateLiveClock() {
 function render() {
   ROUTE = parseRoute();
   setActiveNav(ROUTE.name);
-  renderNowPill();
+  renderNow();
   const ver = document.getElementById("foot-version");
   if (ver) ver.textContent = "v" + ((S.settings && S.settings.version) || "0.1.0");
   const view = document.getElementById("view");
