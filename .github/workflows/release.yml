@@ -36,7 +36,7 @@ jobs:
       - name: Build Windows binary
         run: |
           mkdir -p dist
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o dist/playtime.exe ./cmd/playtime
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui -X playtime/internal/app.Channel=release" -o dist/playtime.exe ./cmd/playtime
 
       - name: Package
         run: |

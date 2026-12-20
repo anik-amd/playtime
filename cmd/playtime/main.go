@@ -168,7 +168,7 @@ func main() {
 		_ = platform.OpenURL(dashboardURL)
 	}
 
-	tray, trayErr := platform.NewTray("playtime", func() bool { return getCfg().Paused }, openDashboard, togglePause, requestRestart, quit)
+	tray, trayErr := platform.NewTray("playtime", func() bool { return getCfg().Paused }, openDashboard, togglePause, requestRestart, quit, app.Channel == "dev")
 	if trayErr != nil {
 		log.Println("tray:", trayErr)
 	}

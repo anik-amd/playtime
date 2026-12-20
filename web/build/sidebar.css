@@ -169,3 +169,4 @@ body.resizing .shell { transition: none; }
 @keyframes side-now-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 .side-now-live { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 1px; background: var(--accent); animation: side-now-blink 1.1s steps(2, end) infinite; }
 @keyframes side-now-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.25; } }
+.foot-channel { margin-left: 4px; padding: 0 3px; border-radius: 3px; background: color-mix(in oklab, var(--accent) 24%, transparent); color: var(--accent); font-size: 9px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }

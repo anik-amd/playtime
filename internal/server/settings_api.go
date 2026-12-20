@@ -72,5 +72,6 @@ func publicSettings(c app.Config) map[string]any {
 		"closeAction":      c.CloseAction,
 		"minimizeToTray":   c.MinimizeToTray,
 		"version":          app.Version,
+		"channel":          app.Channel,
 	}
 }

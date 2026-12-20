@@ -208,7 +208,9 @@ function render() {
   setActiveNav(ROUTE.name);
   renderNow();
   const ver = document.getElementById("foot-version");
-  if (ver) ver.textContent = "v" + ((S.settings && S.settings.version) || "0.1.0");
+  if (ver && S.settings) {
+    ver.innerHTML = `v${esc(S.settings.version || "0.1.0")}${S.settings.channel === "dev" ? `<span class="foot-channel">dev</span>` : ""}`;
+  }
   const view = document.getElementById("view");
   view.classList.remove("view-enter");
   void view.offsetWidth;

@@ -9,6 +9,8 @@ const Name = "playtime"
 
 const Version = "0.2.3"
 
+var Channel = "dev"
+
 func LocalDir() (string, error) {
 	if base := os.Getenv("LOCALAPPDATA"); base != "" {
 		return filepath.Join(base, Name), nil

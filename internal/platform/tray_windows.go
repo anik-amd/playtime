@@ -108,6 +108,7 @@ type Tray struct {
 	onOpen        func()
 	onTogglePause func()
 	onRestart     func()
+	dev           bool
 	onQuit        func()
 }
 
@@ -118,8 +119,8 @@ var (
 	trayCallback  = syscall.NewCallback(trayWindowProc)
 )
 
-func NewTray(tooltip string, pausedFn func() bool, onOpen, onTogglePause, onRestart, onQuit func()) (*Tray, error) {
-	t := &Tray{pausedFn: pausedFn, onOpen: onOpen, onTogglePause: onTogglePause, onRestart: onRestart, onQuit: onQuit}
+func NewTray(tooltip string, pausedFn func() bool, onOpen, onTogglePause, onRestart, onQuit func(), dev bool) (*Tray, error) {
+	t := &Tray{pausedFn: pausedFn, onOpen: onOpen, onTogglePause: onTogglePause, onRestart: onRestart, onQuit: onQuit, dev: dev}
 	trayMu.Lock()
 	trayActive = t
 	trayMu.Unlock()
@@ -139,7 +140,7 @@ func (t *Tray) run(tooltip string, ready chan<- error) {
 		ready <- err
 		return
 	}
-	icon := newTrayIcon()
+	icon := newTrayIcon(t.dev)
 	trayClassOnce.Do(func() {
 		wc := wndClassExW{
 			CbSize:    uint32(unsafe.Sizeof(wndClassExW{})),

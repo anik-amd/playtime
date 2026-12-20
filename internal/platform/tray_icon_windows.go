@@ -51,13 +51,44 @@ func icoEntry(data []byte, want int) ([]byte, bool) {
 	return data[imgOff : imgOff+size], true
 }
 
-func newTrayIcon() uintptr {
+func badgeIcon(raw []byte) []byte {
+	if len(raw) < 40 {
+		return raw
+	}
+	w := int(int32(binary.LittleEndian.Uint32(raw[4:8])))
+	h := int(int32(binary.LittleEndian.Uint32(raw[8:12]))) / 2
+	bpp := int(binary.LittleEndian.Uint16(raw[14:16]))
+	if w <= 0 || h <= 0 || bpp != 32 || len(raw) < 40+w*h*4 {
+		return raw
+	}
+	out := append([]byte(nil), raw...)
+	pix := out[40:]
+	dot := w / 4
+	if dot < 3 {
+		dot = 3
+	}
+	for y := 0; y < dot; y++ {
+		for x := 0; x < dot; x++ {
+			i := (y*w + (w - 1 - x)) * 4
+			pix[i] = 0x4D
+			pix[i+1] = 0xA9
+			pix[i+2] = 0xFF
+			pix[i+3] = 0xFF
+		}
+	}
+	return out
+}
+
+func newTrayIcon(dev bool) uintptr {
 	cx, _, _ := procGetSystemMetrics.Call(49)
 	size := int(cx)
 	if size <= 0 {
 		size = 32
 	}
 	if raw, ok := icoEntry(trayIconData, size); ok {
+		if dev {
+			raw = badgeIcon(raw)
+		}
 		h, _, _ := procCreateIconFromResourceEx.Call(
 			uintptr(unsafe.Pointer(&raw[0])),
 			uintptr(len(raw)),
