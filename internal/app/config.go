@@ -25,6 +25,8 @@ type Config struct {
 	Ignore           []string `json:"ignore"`
 	TGDBApiKey       string   `json:"tgdbApiKey"`
 	Accent           string   `json:"accent"`
+	CloseAction      string   `json:"closeAction"`
+	MinimizeToTray   bool     `json:"minimizeToTray"`
 	DataDir          string   `json:"dataDir"`
 }
 
@@ -36,6 +38,7 @@ func DefaultConfig() Config {
 		GraceSeconds:     60,
 		PollMilliseconds: 3000,
 		Ignore:           []string{},
+		CloseAction:      "quit",
 	}
 }
 
@@ -65,6 +68,9 @@ func LoadConfig(path string) (Config, error) {
 	}
 	if cfg.Theme == "" {
 		cfg.Theme = ThemeSystem
+	}
+	if cfg.CloseAction != "tray" && cfg.CloseAction != "quit" {
+		cfg.CloseAction = "quit"
 	}
 	return cfg, nil
 }

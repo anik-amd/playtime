@@ -82,7 +82,6 @@
 .foot-btn.active { background: var(--side-active); color: var(--side-accent); }
 .foot-btn:focus-visible { outline: 2px solid var(--side-accent); outline-offset: 1px; }
 .foot-btn .icon { width: 17px; height: 17px; }
-.foot-quit:hover { background: color-mix(in oklab, #da1e28 18%, transparent); color: var(--cds-text-error); }
 
 .shell.collapsed .sidebar { padding: 22px 10px 16px; }
 .shell.collapsed .brand { flex-direction: column; gap: 10px; padding: 0 0 20px; }

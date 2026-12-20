@@ -211,7 +211,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   initSearch();
   await load();
   clock = setInterval(async () => {
-    if (appStopped) return;
     updateLiveClock();
     try {
       const prev = S.now ? S.now.gameId + "|" + S.now.startedAt : "";

@@ -44,6 +44,24 @@ function renderSettings(view) {
         </div>
         <div class="settings-actions"><button class="btn" id="s-save-tracking">${icon("check")}Save</button></div>
       </div>
+      <div class="panel settings-panel">
+        <div class="panel-head">${panelTitle("monitor", "Window")}</div>
+        <div class="setting-row">
+          <label class="setting-label" for="s-close">On close<span>What the window's X button does</span></label>
+          <div class="setting-control"><select class="select" id="s-close">
+            <option value="quit" ${s.closeAction === "tray" ? "" : "selected"}>Quit playtime</option>
+            <option value="tray" ${s.closeAction === "tray" ? "selected" : ""}>Minimize to tray</option>
+          </select></div>
+        </div>
+        <div class="setting-row">
+          <label class="setting-label" for="s-minimize">On minimize<span>Hide to the tray instead of the taskbar</span></label>
+          <div class="setting-control"><select class="select" id="s-minimize">
+            <option value="false" ${s.minimizeToTray ? "" : "selected"}>Keep in taskbar</option>
+            <option value="true" ${s.minimizeToTray ? "selected" : ""}>Minimize to tray</option>
+          </select></div>
+        </div>
+        <div class="settings-actions"><button class="btn" id="s-save-window">${icon("check")}Save</button></div>
+      </div>
       <div class="panel settings-panel" id="settings-metadata">
         <div class="panel-head">${panelTitle("key", "Metadata")}<span class="tag ${s.tgdbConfigured ? "st-completed" : ""}">${icon(s.tgdbConfigured ? "check" : "info", "icon-sm")}${s.tgdbConfigured ? "TheGamesDB connected" : "Steam only"}</span></div>
         <div class="setting-row">
@@ -99,6 +117,17 @@ function renderSettings(view) {
         dataDir: view.querySelector("#s-data").value.trim(),
       };
       await api("POST", "/api/settings", next);
+      await load();
+    } catch (err) { alert(err.message); }
+  });
+
+  view.querySelector("#s-save-window").addEventListener("click", async () => {
+    try {
+      await api("POST", "/api/settings", {
+        ...S.settings,
+        closeAction: view.querySelector("#s-close").value,
+        minimizeToTray: view.querySelector("#s-minimize").value === "true",
+      });
       await load();
     } catch (err) { alert(err.message); }
   });

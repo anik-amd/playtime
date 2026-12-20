@@ -38,8 +38,7 @@ const ICONS = {
   info: '<circle cx="10" cy="10" r="6.8"/><path d="M10 9v4.4M10 6.3v.2"/>',
   tag: '<path d="M3.6 9.2V4.2a.7.7 0 0 1 .7-.7h5l7.4 7.4a1 1 0 0 1 0 1.4l-4.6 4.6a1 1 0 0 1-1.4 0L3.6 9.2Z"/><circle cx="7.1" cy="7.1" r="1"/>',
   check: '<path d="M4.4 10.4 8.2 14l7.4-8"/>',
-  database: '<ellipse cx="10" cy="5" rx="5.8" ry="2.3"/><path d="M4.2 5v5c0 1.3 2.6 2.3 5.8 2.3s5.8-1 5.8-2.3V5M4.2 10v5c0 1.3 2.6 2.3 5.8 2.3s5.8-1 5.8-2.3v-5"/>',
-  power: '<path d="M10 2.8v6.6"/><path d="M5.7 5.5a6.2 6.2 0 1 0 8.6 0"/>'
+  database: '<ellipse cx="10" cy="5" rx="5.8" ry="2.3"/><path d="M4.2 5v5c0 1.3 2.6 2.3 5.8 2.3s5.8-1 5.8-2.3V5M4.2 10v5c0 1.3 2.6 2.3 5.8 2.3s5.8-1 5.8-2.3v-5"/>'
 };
 
 function icon(name, cls) {

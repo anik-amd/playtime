@@ -1,5 +1,3 @@
-var appStopped = false;
-
 const THEME_CYCLE = ["system", "light", "dark"];
 const THEME_ICON = { system: "monitor", light: "sun", dark: "moon" };
 const THEME_LABEL = { system: "System", light: "Light", dark: "Dark" };
@@ -49,32 +47,6 @@ function setSidebarCollapsed(collapsed) {
   btn.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
 }
 
-function showStopped() {
-  appStopped = true;
-  const view = document.getElementById("view");
-  if (view) view.innerHTML = `<div class="panel"><div class="empty">${icon("power")}<span>playtime stopped. You can close this tab.</span></div></div>`;
-  const pill = document.getElementById("now-pill");
-  if (pill) pill.innerHTML = `<span class="dot"></span><span>Not running</span>`;
-}
-
-function openQuitDialog() {
-  if (appStopped) return;
-  openDialog("Quit playtime", `
-    <p class="dialog-text">Tracking stops and the tray icon closes. Your current session is saved.</p>
-    <div class="dialog-actions">
-      <button type="button" class="btn btn-ghost" id="quit-cancel">${icon("close")}Cancel</button>
-      <button type="submit" class="btn btn-danger-solid" id="quit-confirm">${icon("power")}Quit</button>
-    </div>`, async () => {
-    await api("POST", "/api/quit", {});
-    showStopped();
-  }, { icon: "power", tone: "danger" });
-  const cancel = document.getElementById("quit-cancel");
-  if (cancel) {
-    cancel.addEventListener("click", closeDialog);
-    cancel.focus();
-  }
-}
-
 function setMenuOpen(open) {
   const shell = document.querySelector(".shell");
   const btn = document.getElementById("menu-toggle");
@@ -117,6 +89,4 @@ function initShell() {
     } catch (err) { alert(err.message); }
   });
   syncThemeButton(S.settings.theme);
-  const quitBtn = document.getElementById("foot-quit");
-  if (quitBtn) quitBtn.addEventListener("click", openQuitDialog);
 }

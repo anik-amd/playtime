@@ -39,6 +39,9 @@ func (s *Server) handleSaveSettings(w http.ResponseWriter, r *http.Request) {
 	if incoming.Theme == "" {
 		incoming.Theme = current.Theme
 	}
+	if incoming.CloseAction != "tray" && incoming.CloseAction != "quit" {
+		incoming.CloseAction = current.CloseAction
+	}
 	if s.opts.Save != nil {
 		if err := s.opts.Save(incoming); err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
@@ -66,5 +69,7 @@ func publicSettings(c app.Config) map[string]any {
 		"dataDir":          c.DataDir,
 		"tgdbConfigured":   c.TGDBApiKey != "",
 		"accent":           c.Accent,
+		"closeAction":      c.CloseAction,
+		"minimizeToTray":   c.MinimizeToTray,
 	}
 }

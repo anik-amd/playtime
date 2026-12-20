@@ -9,7 +9,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sync"
 	"time"
@@ -161,7 +160,7 @@ func main() {
 	}
 	openDashboard := func() {
 		if window != nil {
-			window.Show()
+			window.Toggle()
 			return
 		}
 		_ = platform.OpenURL(dashboardURL)
@@ -224,6 +223,7 @@ func main() {
 			log.Println("window:", err)
 			go func() { _ = platform.OpenURL(dashboardURL) }()
 		} else {
+			w.SetBehavior(func() bool { return getCfg().CloseAction == "tray" }, func() bool { return getCfg().MinimizeToTray })
 			window = w
 		}
 	}
@@ -238,16 +238,5 @@ func main() {
 		window.Destroy()
 	}
 	<-quitDone
-	select {
-	case <-restartRequested:
-		platform.ReleaseSingleInstance()
-		if exe, err := os.Executable(); err == nil {
-			cmd := exec.Command(exe, os.Args[1:]...)
-			if wd, err := os.Getwd(); err == nil {
-				cmd.Dir = wd
-			}
-			_ = cmd.Start()
-		}
-	default:
-	}
+	relaunchIfRequested(restartRequested)
 }
