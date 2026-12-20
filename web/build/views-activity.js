@@ -9,8 +9,15 @@ function shortDay(key) {
 
 function historyEvents() {
   const events = [];
-  S.segments.forEach(s => events.push({ kind: "session", at: s.start, id: s.id, gameId: s.gameId, seconds: s.seconds, source: s.source }));
-  S.journals.forEach(j => events.push({ kind: "journal", at: j.datePlayed, id: j.id, gameId: j.gameId, body: j.body || "" }));
+  const paired = {};
+  S.segments.forEach(s => {
+    const j = pairedJournal(s);
+    if (j) paired[j.id] = true;
+    events.push({ kind: "session", at: s.start, id: s.id, gameId: s.gameId, seconds: s.seconds, source: s.source, note: j ? j.body || "" : "" });
+  });
+  S.journals.forEach(j => {
+    if (!paired[j.id]) events.push({ kind: "journal", at: j.datePlayed, id: j.id, gameId: j.gameId, body: j.body || "" });
+  });
   return events.sort((a, b) => new Date(b.at) - new Date(a.at));
 }
 
@@ -39,7 +46,7 @@ function timelineItemHtml(e) {
     : `<button class="btn btn-ghost btn-icon btn-sm" data-edit-journal="${esc(e.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>`;
   const name = `<span class="tl-name">${esc(gameName(e.gameId))}${action}</span>`;
   const main = e.kind === "session"
-    ? `<span class="tl-main">${name}<span class="tl-meta">${sourceLabel(e.source)}</span></span>`
+    ? `<span class="tl-main">${name}<span class="tl-meta">${sourceLabel(e.source)}</span>${e.note ? `<span class="tl-preview">${esc(notePreview(e.note))}</span>` : ""}</span>`
     : `<span class="tl-main">${name}<span class="tl-preview">${esc(notePreview(e.body))}</span></span>`;
   return `<div class="tl-item">
     ${time}

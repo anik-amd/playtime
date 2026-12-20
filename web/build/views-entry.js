@@ -108,6 +108,8 @@ function openEntryDialog(gameId, edit) {
   const selection = { id: gameId || "" };
   const hoursVal = seg ? Math.floor(seg.seconds / 3600) : 0;
   const minsVal = seg ? Math.round((seg.seconds % 3600) / 60) : 0;
+  const paired = seg ? pairedJournal(seg) : null;
+  const noteVal = j ? j.body || "" : (paired ? paired.body || "" : "");
   openDialog(editing ? "Edit entry" : "New entry", `
     ${entryComboHtml("entry", editing ? gameId : "")}
     <div class="entry-section">
@@ -130,7 +132,7 @@ function openEntryDialog(gameId, edit) {
     </div>
     <div class="entry-section">
       <div class="entry-section-title">${icon("journal", "icon-sm")}Journal note<span class="entry-hint">Optional</span></div>
-      <div class="field"><textarea class="textarea" name="note" rows="5" placeholder="What happened this session?">${j ? esc(j.body || "") : ""}</textarea></div>
+      <div class="field"><textarea class="textarea" name="note" rows="5" placeholder="What happened this session?">${esc(noteVal)}</textarea></div>
     </div>
     <div class="dialog-actions">
       ${editing ? `<button type="button" class="btn btn-danger" id="dlg-entry-delete">${icon("trash")}Delete</button>` : ""}
@@ -150,7 +152,12 @@ function openEntryDialog(gameId, edit) {
     if (seg) {
       if (seconds > 0) await addSession();
       await api("DELETE", "/api/sessions/" + seg.id);
-      if (note) await addNote();
+      if (note) {
+        if (paired) await api("POST", `/api/games/${target}/journal`, { id: paired.id, datePlayed: start.toISOString(), body: note, createdAt: paired.createdAt });
+        else await addNote();
+      } else if (paired) {
+        await api("DELETE", "/api/journal/" + paired.id);
+      }
     } else if (j) {
       await api("POST", `/api/games/${target}/journal`, { id: j.id, datePlayed: start.toISOString(), body: note, createdAt: j.createdAt });
       if (seconds > 0) await addSession();
@@ -166,8 +173,12 @@ function openEntryDialog(gameId, edit) {
   const del = document.getElementById("dlg-entry-delete");
   if (del) del.addEventListener("click", () => {
     confirmDialog("Delete entry", "This entry will be removed. This can't be undone.", "Delete", async () => {
-      if (seg) await api("DELETE", "/api/sessions/" + seg.id);
-      else await api("DELETE", "/api/journal/" + j.id);
+      if (seg) {
+        await api("DELETE", "/api/sessions/" + seg.id);
+        if (paired) await api("DELETE", "/api/journal/" + paired.id);
+      } else {
+        await api("DELETE", "/api/journal/" + j.id);
+      }
       await load();
     }, [fmtDateTime(at), seg ? fmtDur(seg.seconds) : ""].filter(Boolean));
   });

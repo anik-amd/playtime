@@ -68,6 +68,12 @@ function applyStars(row, rating) {
   });
 }
 
+function pairedJournal(seg) {
+  if (!seg) return null;
+  const at = new Date(seg.start).getTime();
+  return S.journals.find(j => j.gameId === seg.gameId && Math.abs(new Date(j.datePlayed).getTime() - at) <= 60000) || null;
+}
+
 function bindActivate(root, selector, handler) {
   root.querySelectorAll(selector).forEach(node => {
     node.addEventListener("click", () => handler(node));
