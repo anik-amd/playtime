@@ -57,10 +57,6 @@
 .nav a.active { background: color-mix(in oklab, var(--accent) 16%, transparent); color: var(--side-text-strong); }
 .nav a.active .icon { color: var(--accent); }
 
-.side-status { display: flex; align-items: center; gap: 10px; min-height: 46px; margin: 0 2px 12px; padding: 8px 10px; border-radius: 8px; background: var(--side-hover); overflow: hidden; }
-.side-status-text { display: flex; flex-direction: column; min-width: 0; }
-.side-status-label { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--side-muted); }
-.side-status-name { font-size: 12.5px; font-weight: 500; color: var(--side-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .sidebar-foot { display: flex; align-items: center; padding-top: 10px; border-top: 1px solid var(--side-border); }
 .foot-actions { display: flex; align-items: center; gap: 4px; }
@@ -89,8 +85,6 @@
 .shell.collapsed .collapse-btn .icon { transform: rotate(180deg); }
 .shell.collapsed .nav a { justify-content: center; padding: 0; }
 .shell.collapsed .nav a span { display: none; }
-.shell.collapsed .side-status { justify-content: center; padding: 8px 0; }
-.shell.collapsed .side-status-text { display: none; }
 .shell.collapsed .foot-actions { flex-direction: column; }
 .shell.collapsed .sidebar-resizer { display: none; }
 

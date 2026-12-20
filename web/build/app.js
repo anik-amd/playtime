@@ -177,19 +177,8 @@ function renderNowPill() {
       <span id="now-elapsed" class="num"></span>`;
     updateLiveClock();
   }
-  renderSideStatus();
 }
 
-function renderSideStatus() {
-  const box = document.getElementById("side-status");
-  if (!box) return;
-  if (S.now) {
-    box.innerHTML = `<span class="dot live"></span><span class="side-status-text"><span class="side-status-label">Now playing</span><span class="side-status-name">${esc(S.now.name)}</span></span>`;
-    return;
-  }
-  const label = S.settings && S.settings.paused ? "Tracking paused" : "Not playing";
-  box.innerHTML = `<span class="dot"></span><span class="side-status-text"><span class="side-status-label">${esc(label)}</span></span>`;
-}
 
 function updateLiveClock() {
   if (!S.now) return;
