@@ -71,5 +71,6 @@ func publicSettings(c app.Config) map[string]any {
 		"accent":           c.Accent,
 		"closeAction":      c.CloseAction,
 		"minimizeToTray":   c.MinimizeToTray,
+		"version":          app.Version,
 	}
 }

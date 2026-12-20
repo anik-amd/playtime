@@ -206,6 +206,8 @@ function render() {
   ROUTE = parseRoute();
   setActiveNav(ROUTE.name);
   renderNowPill();
+  const ver = document.getElementById("foot-version");
+  if (ver) ver.textContent = "v" + ((S.settings && S.settings.version) || "0.1.0");
   const view = document.getElementById("view");
   view.classList.remove("view-enter");
   void view.offsetWidth;
