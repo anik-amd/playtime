@@ -59,15 +59,15 @@
 
 
 .sidebar-foot { display: flex; align-items: center; padding-top: 10px; border-top: 1px solid var(--side-border); }
-.foot-actions { display: flex; align-items: center; gap: 4px; }
+.foot-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: 100%; }
 .foot-btn {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 100%;
+  height: 34px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--side-muted);
   cursor: pointer;
@@ -85,7 +85,7 @@
 .shell.collapsed .collapse-btn .icon { transform: rotate(180deg); }
 .shell.collapsed .nav a { justify-content: center; padding: 0; }
 .shell.collapsed .nav a span { display: none; }
-.shell.collapsed .foot-actions { flex-direction: column; }
+.shell.collapsed .foot-actions { grid-template-columns: minmax(0, 1fr); }
 .shell.collapsed .sidebar-resizer { display: none; }
 
 .topbar {
