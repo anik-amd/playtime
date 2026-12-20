@@ -107,7 +107,7 @@ function renderDetail(view, id) {
   const timelineHtml = `<div id="detail-timeline"></div>`;
 
   view.innerHTML = `
-    <a class="back-link" href="#/library">${icon("arrowLeft", "icon-sm")}Library</a>
+    <a class="back-link" data-nav="#/library" role="link" tabindex="0">${icon("arrowLeft", "icon-sm")}Library</a>
     ${headerHtml}
     ${tabsHtml}
     ${tab === "stats" ? statsHtml : timelineHtml}`;

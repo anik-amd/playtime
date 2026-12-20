@@ -88,7 +88,7 @@ function coverCardHtml(g, i) {
   const art = g.metadata && g.metadata.coverFile
     ? `<img src="/covers/${esc(g.metadata.coverFile)}" alt="" loading="lazy">`
     : esc(gameInitials(g.name));
-  return `<a class="cover-card" href="#/game/${esc(g.id)}" style="animation-delay:${Math.min(i * 45, 270)}ms">
+  return `<a class="cover-card" data-nav="#/game/${esc(g.id)}" role="link" tabindex="0" style="animation-delay:${Math.min(i * 45, 270)}ms">
     <span class="cover-art">${art}</span>
     <span class="cover-name" title="${esc(g.name)}">${esc(g.name)}</span>
     <span class="cover-time">${fmtDur(g.totalSeconds || 0)}</span>
@@ -148,17 +148,17 @@ function renderOverview(view) {
       ${kpi("All time", fmtDur(t.allTime), "", "stack")}
     </div>
     <div class="panel">
-      <div class="panel-head">${panelTitle("library", "Jump back in")}${recentGames.length ? `<a class="panel-link" href="#/library">Library${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
+      <div class="panel-head">${panelTitle("library", "Jump back in")}${recentGames.length ? `<a class="panel-link" data-nav="#/library" role="link" tabindex="0">Library${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
       ${recentGames.length ? `<div class="cover-strip">${recentGames.map(coverCardHtml).join("")}</div>` : emptyHtml("library", "No games played yet")}
     </div>
     ${playtimePanelHtml()}
     <div class="grid-2">
       <div class="panel">
-        <div class="panel-head">${panelTitle("trophy", "Top games")}${top.length ? `<a class="panel-link" href="#/library">Library${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
+        <div class="panel-head">${panelTitle("trophy", "Top games")}${top.length ? `<a class="panel-link" data-nav="#/library" role="link" tabindex="0">Library${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
         <div class="row-list" id="top-games"></div>
       </div>
       <div class="panel">
-        <div class="panel-head">${panelTitle("sessions", "Recent sessions")}${recent.length ? `<a class="panel-link" href="#/sessions">All sessions${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
+        <div class="panel-head">${panelTitle("sessions", "Recent sessions")}${recent.length ? `<a class="panel-link" data-nav="#/timeline" role="link" tabindex="0">All sessions${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
         <div class="row-list" id="recent-sessions"></div>
       </div>
     </div>`;

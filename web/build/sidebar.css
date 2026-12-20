@@ -59,12 +59,12 @@
 
 
 .sidebar-foot { display: flex; align-items: center; padding-top: 10px; border-top: 1px solid var(--side-border); }
-.foot-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: 100%; }
+.foot-actions { display: flex; align-items: center; gap: 6px; padding-left: 4px; }
 .foot-btn {
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: none;
   border-radius: 7px;
@@ -85,7 +85,7 @@
 .shell.collapsed .collapse-btn .icon { transform: rotate(180deg); }
 .shell.collapsed .nav a { justify-content: center; padding: 0; }
 .shell.collapsed .nav a span { display: none; }
-.shell.collapsed .foot-actions { grid-template-columns: minmax(0, 1fr); }
+.shell.collapsed .foot-actions { flex-direction: column; padding-left: 0; }
 .shell.collapsed .sidebar-resizer { display: none; }
 
 .topbar {
@@ -177,16 +177,3 @@
 .sidebar-resizer:hover::after, .sidebar-resizer:focus-visible::after, body.resizing .sidebar-resizer::after { background: var(--accent); }
 body.resizing { cursor: col-resize; user-select: none; }
 body.resizing .shell { transition: none; }
-.side-today { margin: 0 2px 10px; padding: 10px 11px; border-radius: 8px; background: var(--side-hover); }
-.side-today-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.side-today-label { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--side-muted); }
-.side-today-value { font-size: 14px; font-weight: 600; color: var(--side-text-strong); font-variant-numeric: tabular-nums; }
-.side-today-bars { display: flex; align-items: flex-end; gap: 3px; height: 28px; margin: 8px 0 6px; }
-.side-today-bar { flex: 1; min-height: 3px; border-radius: 2px; background: color-mix(in oklab, var(--accent) 45%, transparent); }
-.side-today-bar:last-child { background: var(--accent); }
-.side-today-foot { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--side-muted); }
-.side-today-streak { display: inline-flex; align-items: center; gap: 3px; }
-.side-today-streak .icon { width: 12px; height: 12px; color: var(--accent); }
-.shell.collapsed .side-today { padding: 8px 6px; }
-.shell.collapsed .side-today-head, .shell.collapsed .side-today-foot { display: none; }
-.shell.collapsed .side-today-bars { margin: 0; height: 22px; }
