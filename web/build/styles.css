@@ -78,7 +78,8 @@
 }
 
 html, body { height: 100%; }
-body { font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif); font-size: var(--fs-body); line-height: 1.45; }
+html { overscroll-behavior: none; }
+body { overflow-x: clip; overscroll-behavior: none; font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif); font-size: var(--fs-body); line-height: 1.45; }
 button, a, input, select, textarea, [tabindex] { touch-action: manipulation; }
 [data-theme="dark"] { color-scheme: dark; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }

@@ -188,10 +188,24 @@ function updateLiveClock() {
   el.textContent = fmtDur(elapsed);
 }
 
+function renderSideToday() {
+  const box = document.getElementById("side-today");
+  if (!box) return;
+  const series = daySeries(7);
+  const today = series[series.length - 1].seconds;
+  const max = Math.max.apply(null, series.map(d => d.seconds).concat([1]));
+  const st = streak();
+  box.innerHTML = `
+    <div class="side-today-head"><span class="side-today-label">Today</span><span class="side-today-value">${fmtDur(today)}</span></div>
+    <div class="side-today-bars" aria-hidden="true">${series.map(d => `<span class="side-today-bar" style="height:${Math.max(8, Math.round(d.seconds / max * 100))}%" title="${esc(d.date)} · ${esc(fmtDur(d.seconds))}"></span>`).join("")}</div>
+    <div class="side-today-foot">${st > 0 ? `<span class="side-today-streak">${icon("flame", "icon-sm")}${st}-day streak</span>` : `<span>No streak</span>`}</div>`;
+}
+
 function render() {
   ROUTE = parseRoute();
   setActiveNav(ROUTE.name);
   renderNowPill();
+  renderSideToday();
   const view = document.getElementById("view");
   view.classList.remove("view-enter");
   void view.offsetWidth;
