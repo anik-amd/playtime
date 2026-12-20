@@ -7,7 +7,7 @@ import (
 
 const Name = "playtime"
 
-const Version = "0.2.1"
+const Version = "0.2.2"
 
 func LocalDir() (string, error) {
 	if base := os.Getenv("LOCALAPPDATA"); base != "" {

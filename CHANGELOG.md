@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 - 2026-12-20
+
+### Changed
+
+- Now playing uses a gamepad mark with a blinking live dot instead of a music-style equalizer.
+
 ## 0.2.1 - 2026-12-20
 
 ### Changed

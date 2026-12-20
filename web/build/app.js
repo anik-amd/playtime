@@ -186,9 +186,9 @@ function renderNow() {
   if (!S.now) return;
   const paused = S.settings && S.settings.paused;
   box.innerHTML = `
-    <span class="side-now-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span class="side-now-icon" aria-hidden="true">${icon("library", "icon-sm")}</span>
     <span class="side-now-text">
-      <span class="side-now-label">${paused ? "Paused" : "Now playing"}</span>
+      <span class="side-now-label"><span class="side-now-live"></span>${paused ? "Paused" : "Now playing"}</span>
       <span class="side-now-name">${esc(S.now.name)}</span>
     </span>
     <span class="side-now-time" id="side-now-time"></span>`;
