@@ -71,7 +71,26 @@ The Steam Store API is the default metadata source and needs no key. TheGamesDB 
 
 ## Run locally
 
+Development runs on its own data, config, and port, so it never touches real saves:
+
 ```powershell
-go run ./cmd/playtime
-# open http://localhost:8080
+go build -ldflags "-H=windowsgui" -o dist\playtime-dev.exe ./cmd/playtime
+dist\playtime-dev.exe -data %TEMP%\opencode\pt-demo -config %TEMP%\opencode\pt-dev-config.json -port 8098 -no-open
 ```
+
+## Deploy on this machine
+
+The user runs the installed app, not the repo build:
+
+- Installed exe: `%LOCALAPPDATA%\Programs\playtime\playtime.exe`
+- Start Menu shortcut: `playtime`
+- Production port: `8099`, real data in `<Documents>\playtime`
+
+After every build that should reach the user, deploy it in this order:
+
+1. Quit gracefully: `Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8099/api/quit -ContentType application/json -Body "{}"`.
+2. Wait, then stop any lingering `playtime` process and confirm no process holds the exe.
+3. Copy `dist\playtime-dev.exe` over the installed exe.
+4. Start the installed exe again and check `http://127.0.0.1:8099/api/state` responds.
+
+Never modify or delete production data without asking. Keep this section accurate if paths or ports change.

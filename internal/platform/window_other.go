@@ -25,3 +25,7 @@ func (w *Window) Show() {}
 func (w *Window) Hide() {}
 
 func (w *Window) Toggle() {}
+
+func FocusWindow(title string) bool {
+	return false
+}

@@ -4,9 +4,13 @@ package platform
 
 import (
 	"errors"
+	"sync/atomic"
 	"syscall"
+	"unsafe"
 
 	webview2 "github.com/jchv/go-webview2"
+
+	"golang.org/x/sys/windows"
 )
 
 const (
@@ -21,6 +25,7 @@ var (
 	procCallWindowProc   = user32.NewProc("CallWindowProcW")
 	procIsIconic         = user32.NewProc("IsIconic")
 	procIsWindowVisible  = user32.NewProc("IsWindowVisible")
+	procFindWindowW      = user32.NewProc("FindWindowW")
 	windowProcCallback   = syscall.NewCallback(windowProc)
 	activeWindow         *Window
 )
@@ -30,6 +35,7 @@ type Window struct {
 	oldProc        uintptr
 	closeToTray    func() bool
 	minimizeToTray func() bool
+	forceClose     atomic.Bool
 }
 
 func NewWindow(title, url, dataPath string, debug bool) (*Window, error) {
@@ -67,7 +73,7 @@ func windowProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 	}
 	switch msg {
 	case wmClose:
-		if w.closeToTray != nil && w.closeToTray() {
+		if !w.forceClose.Load() && w.closeToTray != nil && w.closeToTray() {
 			procShowWindow.Call(hwnd, swHide)
 			return 0
 		}
@@ -90,7 +96,24 @@ func (w *Window) Run() {
 }
 
 func (w *Window) Close() {
-	w.wv.Terminate()
+	w.forceClose.Store(true)
+	w.wv.Dispatch(func() {
+		procPostMessageW.Call(uintptr(w.wv.Window()), wmClose, 0, 0)
+	})
+}
+
+func FocusWindow(title string) bool {
+	titlePtr, err := windows.UTF16PtrFromString(title)
+	if err != nil {
+		return false
+	}
+	hwnd, _, _ := procFindWindowW.Call(0, uintptr(unsafe.Pointer(titlePtr)))
+	if hwnd == 0 {
+		return false
+	}
+	procShowWindow.Call(hwnd, swRestore)
+	procSetForegroundWindow.Call(hwnd)
+	return true
 }
 
 func (w *Window) Destroy() {

@@ -66,7 +66,9 @@ func main() {
 	first, err := platform.AcquireSingleInstance(instanceLockName(root))
 	if err == nil && !first {
 		if !*noOpenFlag && !*autostartFlag {
-			_ = platform.OpenURL(dashboardURL)
+			if !platform.FocusWindow("playtime") {
+				_ = platform.OpenURL(dashboardURL)
+			}
 		}
 		return
 	}
