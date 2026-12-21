@@ -116,6 +116,16 @@ function initResizer() {
   });
 }
 
+function syncPauseButton(paused) {
+  const btn = document.getElementById("track-pause");
+  if (!btn) return;
+  btn.innerHTML = icon(paused ? "play" : "pause");
+  btn.title = paused ? "Resume tracking" : "Pause tracking";
+  btn.setAttribute("aria-label", btn.title);
+  btn.setAttribute("aria-pressed", paused ? "true" : "false");
+  btn.classList.toggle("paused", !!paused);
+}
+
 function initShell() {
   setSidebarCollapsed(readCollapsed());
   initMenu();
@@ -138,4 +148,14 @@ function initShell() {
     } catch (err) { alert(err.message); }
   });
   syncThemeButton(S.settings.theme);
+  const pauseBtn = document.getElementById("track-pause");
+  if (pauseBtn) pauseBtn.addEventListener("click", async () => {
+    try {
+      const saved = await api("POST", "/api/settings", { ...S.settings, paused: !S.settings.paused });
+      S.settings = saved;
+      syncPauseButton(saved.paused);
+      renderNow();
+    } catch (err) { alert(err.message); }
+  });
+  syncPauseButton(S.settings.paused);
 }

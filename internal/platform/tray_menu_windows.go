@@ -11,12 +11,7 @@ import (
 )
 
 const (
-	menuClassName  = "PlaytimeMenuWindow"
-	menuWidth      = 196
-	menuItemHeight = 30
-	menuPad        = 4
-	menuSeparator  = 7
-	menuTextPad    = 12
+	menuClassName = "PlaytimeMenuWindow"
 
 	wmActivate      = 0x0006
 	wmPaint         = 0x000F
@@ -54,6 +49,12 @@ type menuState struct {
 }
 
 var (
+	menuWidth      int32 = 196
+	menuItemHeight int32 = 30
+	menuPad        int32 = 4
+	menuSeparator  int32 = 7
+	menuTextPad    int32 = 12
+
 	menu                    menuState
 	menuClassOnce           sync.Once
 	menuCallback            = syscall.NewCallback(menuWindowProc)
@@ -65,6 +66,14 @@ var (
 	procReleaseCapture      = user32.NewProc("ReleaseCapture")
 	procLoadCursorW         = user32.NewProc("LoadCursorW")
 )
+
+func updateMenuMetrics() {
+	menuWidth = scale(196)
+	menuItemHeight = scale(30)
+	menuPad = scale(4)
+	menuSeparator = scale(7)
+	menuTextPad = scale(12)
+}
 
 func arrowCursor() uintptr {
 	c, _, _ := procLoadCursorW.Call(0, 32512)
@@ -132,6 +141,7 @@ func runMenuAction(action int) {
 
 func (t *Tray) showMenu(owner uintptr) {
 	ensureMenuClass()
+	updateMenuMetrics()
 	if menu.hwnd != 0 {
 		hideMenu()
 		return

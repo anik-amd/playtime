@@ -75,14 +75,14 @@ func makeFont(height int32, face string) uintptr {
 
 func menuFontHandle() uintptr {
 	if menuFont == 0 {
-		menuFont = makeFont(-13, "Segoe UI")
+		menuFont = makeFont(scale(-13), "Segoe UI")
 	}
 	return menuFont
 }
 
 func menuIconFontHandle() uintptr {
 	if menuIconFont == 0 {
-		menuIconFont = makeFont(-14, "Segoe MDL2 Assets")
+		menuIconFont = makeFont(scale(-14), "Segoe MDL2 Assets")
 	}
 	return menuIconFont
 }
@@ -105,7 +105,7 @@ func drawMenuRow(hdc uintptr, rc rect, it menuItem, selected bool) {
 		brush, _, _ := procCreateSolidBrush.Call(menuHoverBg)
 		oldPen, _, _ := procSelectObject.Call(hdc, pen)
 		oldBrush, _, _ := procSelectObject.Call(hdc, brush)
-		procRoundRect.Call(hdc, uintptr(rc.Left), uintptr(rc.Top+1), uintptr(rc.Right), uintptr(rc.Bottom-1), 6, 6)
+		procRoundRect.Call(hdc, uintptr(rc.Left), uintptr(rc.Top+scale(1)), uintptr(rc.Right), uintptr(rc.Bottom-scale(1)), uintptr(scale(6)), uintptr(scale(6)))
 		procSelectObject.Call(hdc, oldPen)
 		procSelectObject.Call(hdc, oldBrush)
 		procDeleteObject.Call(brush)
@@ -123,11 +123,11 @@ func drawMenuRow(hdc uintptr, rc rect, it menuItem, selected bool) {
 	if font := menuIconFontHandle(); font != 0 {
 		procSelectObject.Call(hdc, font)
 	}
-	drawText(hdc, it.glyph, rect{rc.Left + 12, rc.Top, rc.Left + 32, rc.Bottom}, iconColor)
+	drawText(hdc, it.glyph, rect{rc.Left + scale(12), rc.Top, rc.Left + scale(32), rc.Bottom}, iconColor)
 	if font := menuFontHandle(); font != 0 {
 		procSelectObject.Call(hdc, font)
 	}
-	drawText(hdc, it.label, rect{rc.Left + 34, rc.Top, rc.Right - 10, rc.Bottom}, textColor)
+	drawText(hdc, it.label, rect{rc.Left + scale(34), rc.Top, rc.Right - scale(10), rc.Bottom}, textColor)
 }
 
 func drawMenu(hwnd uintptr) {
@@ -139,10 +139,10 @@ func drawMenu(hwnd uintptr) {
 	var rc rect
 	procGetClientRect.Call(hwnd, uintptr(unsafe.Pointer(&rc)))
 	fillRectColor(hdc, rc, menuBg)
-	pos := int32(menuPad)
+	pos := menuPad
 	for i, it := range menu.items {
 		if it.separator {
-			fillRectColor(hdc, rect{menuPad + 12, pos + 3, rc.Right - menuPad - 12, pos + 4}, menuSeparatorLine)
+			fillRectColor(hdc, rect{menuPad + scale(12), pos + scale(3), rc.Right - menuPad - scale(12), pos + scale(4)}, menuSeparatorLine)
 			pos += menuSeparator
 			continue
 		}
@@ -153,7 +153,7 @@ func drawMenu(hwnd uintptr) {
 }
 
 func menuSize() (int32, int32) {
-	h := int32(menuPad * 2)
+	h := menuPad * 2
 	for _, it := range menu.items {
 		if it.separator {
 			h += menuSeparator
@@ -165,9 +165,9 @@ func menuSize() (int32, int32) {
 }
 
 func menuItemAt(y int32) int {
-	pos := int32(menuPad)
+	pos := menuPad
 	for i, it := range menu.items {
-		h := int32(menuItemHeight)
+		h := menuItemHeight
 		if it.separator {
 			h = menuSeparator
 		}

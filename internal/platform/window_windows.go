@@ -45,8 +45,8 @@ func NewWindow(title, url, dataPath string, debug bool) (*Window, error) {
 		DataPath:  dataPath,
 		WindowOptions: webview2.WindowOptions{
 			Title:  title,
-			Width:  1200,
-			Height: 800,
+			Width:  uint(scale(1200)),
+			Height: uint(scale(800)),
 			IconId: 1,
 			Center: true,
 		},

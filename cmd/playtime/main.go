@@ -21,6 +21,7 @@ import (
 )
 
 func main() {
+	platform.EnableDPIAwareness()
 	dataFlag := flag.String("data", "", "override data folder")
 	configFlag := flag.String("config", "", "override config file")
 	portFlag := flag.Int("port", 0, "override port")
