@@ -7,7 +7,7 @@ import (
 
 const Name = "playtime"
 
-const Version = "0.2.3"
+const Version = "0.3.0"
 
 var Channel = "dev"
 

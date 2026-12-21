@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 - 2026-12-21
+
+### Added
+
+- Pause control in the sidebar, with a paused card in place of now playing.
+- Per-monitor DPI awareness so the window and tray stay crisp on scaled displays.
+- Dev markers: a DEV tag beside the version and a badge on the tray icon.
+
+### Changed
+
+- Window matching takes plain text by default, with raw regex behind an advanced toggle.
+- A session and its journal note show as a single timeline entry.
+- Slim themed scrollbars without arrows, and a dark inactive title bar.
+
+### Fixed
+
+- Editing or deleting a paired session note no longer duplicates or orphans it.
 ## 0.2.3 - 2026-12-20
 
 ### Added
