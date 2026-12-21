@@ -10,7 +10,7 @@ func NewWindow(title, url, dataPath string, debug bool) (*Window, error) {
 	return nil, errors.New("window not supported on this platform")
 }
 
-func (w *Window) SetBehavior(closeToTray, minimizeToTray func() bool) {}
+func (w *Window) SetBehavior(closeToTray, minimizeToTray, darkTheme func() bool) {}
 
 func (w *Window) Run() {}
 

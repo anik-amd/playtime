@@ -26,15 +26,19 @@ var (
 	procIsIconic         = user32.NewProc("IsIconic")
 	procIsWindowVisible  = user32.NewProc("IsWindowVisible")
 	procFindWindowW      = user32.NewProc("FindWindowW")
+	procDwmSetAttribute  = windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
 	windowProcCallback   = syscall.NewCallback(windowProc)
 	activeWindow         *Window
 )
+
+const dwmwaImmersiveDarkMode = 20
 
 type Window struct {
 	wv             webview2.WebView
 	oldProc        uintptr
 	closeToTray    func() bool
 	minimizeToTray func() bool
+	darkTheme      func() bool
 	forceClose     atomic.Bool
 }
 
@@ -77,6 +81,8 @@ func windowProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 			procShowWindow.Call(hwnd, swHide)
 			return 0
 		}
+	case wmActivate:
+		setTitleBarDark(hwnd, uint32(wparam)&0xFFFF == waInactive || (w.darkTheme != nil && w.darkTheme()))
 	case wmSize:
 		if wparam == sizeMinimized && w.minimizeToTray != nil && w.minimizeToTray() {
 			procShowWindow.Call(hwnd, swHide)
@@ -86,9 +92,18 @@ func windowProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 	return r
 }
 
-func (w *Window) SetBehavior(closeToTray, minimizeToTray func() bool) {
+func setTitleBarDark(hwnd uintptr, dark bool) {
+	v := uint32(0)
+	if dark {
+		v = 1
+	}
+	procDwmSetAttribute.Call(hwnd, dwmwaImmersiveDarkMode, uintptr(unsafe.Pointer(&v)), unsafe.Sizeof(v))
+}
+
+func (w *Window) SetBehavior(closeToTray, minimizeToTray, darkTheme func() bool) {
 	w.closeToTray = closeToTray
 	w.minimizeToTray = minimizeToTray
+	w.darkTheme = darkTheme
 }
 
 func (w *Window) Run() {

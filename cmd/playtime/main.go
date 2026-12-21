@@ -226,7 +226,7 @@ func main() {
 			log.Println("window:", err)
 			go func() { _ = platform.OpenURL(dashboardURL) }()
 		} else {
-			w.SetBehavior(func() bool { return getCfg().CloseAction == "tray" }, func() bool { return getCfg().MinimizeToTray })
+			w.SetBehavior(func() bool { return getCfg().CloseAction == "tray" }, func() bool { return getCfg().MinimizeToTray }, func() bool { return getCfg().Theme == app.ThemeDark })
 			window = w
 		}
 	}
