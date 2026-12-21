@@ -28,6 +28,7 @@ function renderDetail(view, id) {
   const tab = detailTab === "timeline" ? "timeline" : "stats";
   const segs = S.segments.filter(s => s.gameId === id).sort((a, b) => new Date(b.start) - new Date(a.start));
   const journals = S.journals.filter(j => j.gameId === id).sort((a, b) => new Date(b.datePlayed) - new Date(a.datePlayed));
+  const timelineEvents = historyEvents().filter(e => e.gameId === id);
   const total = segs.reduce((a, s) => a + s.seconds, 0);
   const longest = segs.reduce((a, s) => Math.max(a, s.seconds), 0);
   const avg = segs.length ? Math.round(total / segs.length) : 0;
@@ -90,7 +91,7 @@ function renderDetail(view, id) {
 
   const tabsHtml = `<div class="detail-tabs" role="tablist" aria-label="Game">
     <button type="button" class="detail-tab ${tab === "stats" ? "on" : ""}" role="tab" aria-selected="${tab === "stats"}" data-detail-tab="stats">${icon("insights", "icon-sm")}Stats</button>
-    <button type="button" class="detail-tab ${tab === "timeline" ? "on" : ""}" role="tab" aria-selected="${tab === "timeline"}" data-detail-tab="timeline">${icon("sessions", "icon-sm")}Timeline<span class="lib-tab-count">${segs.length + journals.length}</span></button>
+    <button type="button" class="detail-tab ${tab === "timeline" ? "on" : ""}" role="tab" aria-selected="${tab === "timeline"}" data-detail-tab="timeline">${icon("sessions", "icon-sm")}Timeline<span class="lib-tab-count">${timelineEvents.length}</span></button>
   </div>`;
 
   const statsHtml = `
@@ -183,5 +184,5 @@ function renderDetail(view, id) {
     return;
   }
 
-  renderTimelineList(view.querySelector("#detail-timeline"), historyEvents().filter(e => e.gameId === id));
+  renderTimelineList(view.querySelector("#detail-timeline"), timelineEvents);
 }
