@@ -95,6 +95,7 @@ The user runs the installed app, not the repo build:
 - Production port: `8099`, real data in `<Documents>\playtime`
 - **After every update, hand over the latest binary**: deploy it to the installed exe and restart the running instance so the Start Menu shortcut opens it. Use the dev build (`dist\playtime-dev.exe`) unless the latest build is a production release, in which case deploy the release build.
 - Local builds are channel `dev` by default (`app.Channel`), shown as a `dev` tag next to the version and as a small badge on the tray icon. The release workflow sets `-X playtime/internal/app.Channel=release`.
+- Right after tagging a release, redeploy production from the release artifact (`gh release download <tag> -p playtime-windows-amd64.zip`), never from the local dev build.
 
 After every build that should reach the user, deploy it in this order:
 
