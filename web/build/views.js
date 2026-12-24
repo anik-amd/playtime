@@ -69,21 +69,6 @@ function longestStreak() {
   return best;
 }
 
-function nowCardHtml() {
-  const g = gameById(S.now.gameId);
-  return `<div class="panel now-card" id="now-card">
-    <div class="panel-head">${panelTitle("play", "Now playing")}<span class="tag playing"><span class="tag-dot"></span>Live</span></div>
-    <div class="now-body">
-      <div class="now-cover">${g ? coverHtml(g) : esc(gameInitials(S.now.name))}</div>
-      <div class="row-main">
-        <div class="now-name">${esc(S.now.name)}</div>
-        <div class="row-sub">Started ${esc(fmtDateTime(S.now.startedAt))}</div>
-      </div>
-      <div class="now-elapsed" id="now-card-elapsed"></div>
-    </div>
-  </div>`;
-}
-
 function coverCardHtml(g, i) {
   const art = g.metadata && g.metadata.coverFile
     ? `<img src="/covers/${esc(g.metadata.coverFile)}" alt="" loading="lazy">`
@@ -140,7 +125,6 @@ function renderOverview(view) {
 
   view.innerHTML = `
     ${pageHead("overview", "Overview", streakHtml)}
-    ${S.now ? nowCardHtml() : ""}
     <div class="kpis">
       ${kpi("Today", fmtDur(t.today), "", "clock")}
       ${kpi("This week", fmtDur(t.week), "", "calendar")}
@@ -196,16 +180,6 @@ function renderOverview(view) {
   }).join("");
   bindActivate(recEl, "[data-game]", r => navTo("#/game/" + r.dataset.game));
 
-  if (S.now) {
-    const el = document.getElementById("now-card-elapsed");
-    const tick = () => {
-      if (!el || !document.body.contains(el)) return;
-      el.textContent = fmtDur(Math.floor((Date.now() - new Date(S.now.startedAt).getTime()) / 1000));
-    };
-    tick();
-    const iv = setInterval(tick, 1000);
-    setTimeout(() => clearInterval(iv), 3600000);
-  }
 }
 
 function sourceLabel(source) {

@@ -192,13 +192,6 @@
 .dialog .grid-2 { gap: 0 16px; }
 .dialog-text { color: var(--cds-text-secondary); font-size: 13px; line-height: 1.5; margin: 0; }
 
-.now-card { border-left: 3px solid var(--cds-support-info); }
-.now-body { display: flex; align-items: center; gap: 14px; }
-.now-cover { width: 48px; height: 60px; border-radius: 6px; overflow: hidden; background: var(--cds-layer-02); display: grid; place-items: center; font-size: 16px; font-weight: 600; color: var(--cds-text-secondary); flex: 0 0 auto; }
-.now-cover img { width: 100%; height: 100%; object-fit: cover; }
-.now-name { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.now-elapsed { margin-left: auto; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--cds-support-info); white-space: nowrap; }
-
 .insight-panel { padding: 6px 20px; }
 .insight-list { display: flex; flex-direction: column; }
 .insight { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--cds-border-subtle); }

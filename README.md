@@ -8,7 +8,7 @@ Lightweight game playtime tracker and library for Windows. Tracks what you play 
 - Library tabs for Playing, Played (completed, paused, abandoned), and Wishlist, with ratings, dates, install state, covers, filters, and sort
 - Top-bar game search backed by the keyless Steam Store API, with an optional TheGamesDB tier for retro and emulated titles, to preview details or add a game directly as Wishlist, Playing, Completed, Paused, or Abandoned
 - Per-game journal rendered from a small built-in markdown dialect
-- Now-playing indicator in the dashboard header, Overview, and tray tooltip
+- Now-playing indicator in the sidebar and tray tooltip
 - Insights: playtime calendar, hour by weekday matrix, game share, session length, records
 - Three themes (System, Light, Dark) cycled from a single sidebar footer button, with a collapsible sidebar
 - Event-log storage in `<Documents>\playtime\`, local-only config in `%LOCALAPPDATA%\playtime`
