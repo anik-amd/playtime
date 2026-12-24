@@ -73,8 +73,12 @@ function coverCardHtml(g, i) {
   const art = g.metadata && g.metadata.coverFile
     ? `<img src="/covers/${esc(g.metadata.coverFile)}" alt="" loading="lazy">`
     : esc(gameInitials(g.name));
-  return `<a class="cover-card" data-nav="#/game/${esc(g.id)}" role="link" tabindex="0" style="animation-delay:${Math.min(i * 45, 270)}ms">
-    <span class="cover-art">${art}</span>
+  const live = S.now && S.now.gameId === g.id;
+  const launch = g.exePath
+    ? `<span class="cover-launch" role="button" tabindex="0" data-launch="${esc(g.id)}" aria-label="Launch ${esc(g.name)}" title="Launch ${esc(g.name)}">${icon("play", "icon-sm")}</span>`
+    : "";
+  return `<a class="cover-card${live ? " is-live" : ""}" data-nav="#/game/${esc(g.id)}" role="link" tabindex="0" style="animation-delay:${Math.min(i * 45, 270)}ms">
+    <span class="cover-art">${art}${live ? `<span class="cover-live" aria-hidden="true"></span>` : ""}${launch}</span>
     <span class="cover-name" title="${esc(g.name)}">${esc(g.name)}</span>
     <span class="cover-time">${fmtDur(g.totalSeconds || 0)}</span>
   </a>`;
@@ -117,9 +121,8 @@ function renderOverview(view) {
     .sort((a, b) => b.secs - a.secs)
     .slice(0, 5);
   const recentGames = S.games
-    .filter(g => g.status === "playing" && g.lastPlayed)
-    .sort((a, b) => new Date(b.lastPlayed) - new Date(a.lastPlayed))
-    .slice(0, 6);
+    .filter(g => g.status === "playing")
+    .sort((a, b) => (b.lastPlayed ? new Date(b.lastPlayed) : 0) - (a.lastPlayed ? new Date(a.lastPlayed) : 0));
   const recent = [...S.segments].sort((a, b) => new Date(b.start) - new Date(a.start)).slice(0, 8);
   const streakHtml = st > 0 ? `<span class="streak">${icon("flame", "icon-sm")}${st}-day streak</span>` : "No active streak";
 
@@ -132,8 +135,8 @@ function renderOverview(view) {
       ${kpi("All time", fmtDur(t.allTime), "", "stack")}
     </div>
     <div class="panel">
-      <div class="panel-head">${panelTitle("library", "Jump back in")}${recentGames.length ? `<a class="panel-link" data-nav="#/library" role="link" tabindex="0">Library${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
-      ${recentGames.length ? `<div class="cover-strip">${recentGames.map(coverCardHtml).join("")}</div>` : emptyHtml("library", "No games played yet")}
+      <div class="panel-head">${panelTitle("play", "Playing")}${recentGames.length ? `<a class="panel-link" data-nav="#/library" role="link" tabindex="0">Library${icon("chevronRight", "icon-sm")}</a>` : ""}</div>
+      ${recentGames.length ? `<div class="cover-strip">${recentGames.map(coverCardHtml).join("")}</div>` : emptyHtml("library", "No games in progress")}
     </div>
     ${playtimePanelHtml()}
     <div class="grid-2">
@@ -148,6 +151,22 @@ function renderOverview(view) {
     </div>`;
 
   bindPlaytimePanel(view);
+
+  view.querySelectorAll("[data-launch]").forEach(b => b.addEventListener("click", async e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (b.dataset.busy) return;
+    b.dataset.busy = "1";
+    try { await api("POST", "/api/launch", { gameId: b.dataset.launch }); }
+    catch (err) { alert(err.message); }
+    finally { delete b.dataset.busy; }
+  }));
+  view.querySelectorAll("[data-launch]").forEach(b => b.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    e.stopPropagation();
+    b.click();
+  }));
 
   const topEl = view.querySelector("#top-games");
   if (!top.length) topEl.innerHTML = emptyHtml("trophy", "No sessions yet");
