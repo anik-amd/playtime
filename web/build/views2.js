@@ -56,9 +56,9 @@ function renderDetail(view, id) {
   const dailyForGame = daily.map(d => ({ date: d.date, label: d.label, seconds: dmap[d.date].seconds }));
 
   const sourceLine = meta.source === "tgdb"
-    ? `<div class="sub">Game data from <a href="https://thegamesdb.net" target="_blank" rel="noopener noreferrer">TheGamesDB</a></div>`
+    ? `<div class="sub">Game data from <a data-ext="https://thegamesdb.net" role="link" tabindex="0">TheGamesDB</a></div>`
     : meta.source === "steam"
-      ? `<div class="sub">Game data from <a href="https://store.steampowered.com" target="_blank" rel="noopener noreferrer">Steam</a></div>`
+      ? `<div class="sub">Game data from <a data-ext="https://store.steampowered.com" role="link" tabindex="0">Steam</a></div>`
       : "";
 
   const headerHtml = `

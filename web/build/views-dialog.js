@@ -44,7 +44,7 @@ function openGameDialog(existing) {
       </div>
       <div id="meta-results"></div>
       <div class="sub" id="meta-selected"></div>
-      <div class="sub" style="margin-top:6px">Game data from <a href="https://store.steampowered.com" target="_blank" rel="noopener noreferrer">Steam</a> and <a href="https://thegamesdb.net" target="_blank" rel="noopener noreferrer">TheGamesDB</a></div>
+      <div class="sub" style="margin-top:6px">Game data from <a data-ext="https://store.steampowered.com" role="link" tabindex="0">Steam</a> and <a data-ext="https://thegamesdb.net" role="link" tabindex="0">TheGamesDB</a></div>
     </div>
     <div class="dialog-actions">
       ${existing ? `<button type="button" class="btn btn-danger" id="dlg-delete">${icon("trash")}Delete game</button>` : ""}

@@ -158,4 +158,16 @@ function initShell() {
     } catch (err) { alert(err.message); }
   });
   syncPauseButton(S.settings.paused);
+  const openExt = el => {
+    api("POST", "/api/open-url", { url: el.dataset.ext }).catch(err => alert(err.message));
+  };
+  document.addEventListener("click", e => {
+    const el = e.target && e.target.closest("[data-ext]");
+    if (el) { e.preventDefault(); openExt(el); }
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const el = e.target && e.target.closest("[data-ext]");
+    if (el) { e.preventDefault(); openExt(el); }
+  });
 }

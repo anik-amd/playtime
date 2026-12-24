@@ -10,7 +10,7 @@ const MD = (() => {
     out = out.replace(/~~([^~]+)~~/g, "<del>$1</del>");
     out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
     out = out.replace(/_([^_]+)_/g, "<em>$1</em>");
-    out = out.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    out = out.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a data-ext="$2" role="link" tabindex="0">$1</a>');
     return out;
   }
 

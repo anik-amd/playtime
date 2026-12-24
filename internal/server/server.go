@@ -31,6 +31,7 @@ type Options struct {
 	PickDir   func() (string, error)
 	Metadata  func() *metadata.Client
 	Autostart func(bool) error
+	OpenURL   func(string) error
 	Quit      func()
 }
 
@@ -56,6 +57,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/journal/{id}", s.handleDeleteJournal)
 	mux.HandleFunc("DELETE /api/sessions/{id}", s.handleDeleteSession)
 	mux.HandleFunc("POST /api/launch", s.handleLaunch)
+	mux.HandleFunc("POST /api/open-url", s.handleOpenURL)
 	mux.HandleFunc("GET /api/steam/search", s.handleMetadataSearch)
 	mux.HandleFunc("GET /api/steam/detail", s.handleMetadataDetail)
 	mux.HandleFunc("POST /api/steam/apply", s.handleMetadataApply)

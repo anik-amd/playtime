@@ -27,8 +27,8 @@ function searchDetailHtml(r) {
   if (info.genres && info.genres.length) chips.push(metaChipHtml("tag", info.genres.join(", ")));
   if (info.platforms && info.platforms.length) chips.push(metaChipHtml("monitor", info.platforms.join(", ")));
   const source = r.source === "tgdb"
-    ? `<div class="sub">Game data from <a href="https://thegamesdb.net" target="_blank" rel="noopener noreferrer">TheGamesDB</a></div>`
-    : `<div class="sub">Game data from <a href="https://store.steampowered.com" target="_blank" rel="noopener noreferrer">Steam</a></div>`;
+    ? `<div class="sub">Game data from <a data-ext="https://thegamesdb.net" role="link" tabindex="0">TheGamesDB</a></div>`
+    : `<div class="sub">Game data from <a data-ext="https://store.steampowered.com" role="link" tabindex="0">Steam</a></div>`;
   const added = lib
     ? `<div class="added-row">${lib.status ? statusTag(lib.status) : `<span class="tag">${icon("check", "icon-sm")}In library</span>`}<span class="sub">Already in library</span><button type="button" class="btn btn-ghost btn-sm" id="search-open-game" data-game="${esc(lib.id)}">Open game${icon("chevronRight", "icon-sm")}</button></div>`
     : `<div class="field search-exe-field">

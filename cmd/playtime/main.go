@@ -198,6 +198,7 @@ func main() {
 		PickDir: func() (string, error) {
 			return platform.PickFolder("Select data folder")
 		},
+		OpenURL: platform.OpenURL,
 		Metadata: func() *metadata.Client {
 			return meta.get(getCfg().TGDBApiKey)
 		},

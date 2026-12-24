@@ -14,13 +14,14 @@ import (
 )
 
 type testEnv struct {
-	t     *testing.T
-	h     http.Handler
-	st    *store.Store
-	cfg   app.Config
-	saves int
-	auto  []bool
-	quit  chan struct{}
+	t      *testing.T
+	h      http.Handler
+	st     *store.Store
+	cfg    app.Config
+	saves  int
+	auto   []bool
+	opened []string
+	quit   chan struct{}
 }
 
 func newEnv(t *testing.T) *testEnv {
@@ -45,6 +46,7 @@ func newEnv(t *testing.T) *testEnv {
 		},
 		PickExe: func() (string, error) { return `C:\Games\Test\test.exe`, nil },
 		PickDir: func() (string, error) { return `C:\Games`, nil },
+		OpenURL: func(u string) error { env.opened = append(env.opened, u); return nil },
 		Quit:    func() { env.quit <- struct{}{} },
 	}).Handler()
 	return env
@@ -72,6 +74,22 @@ func (e *testEnv) decode(rec *httptest.ResponseRecorder, v any) {
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), v); err != nil {
 		e.t.Fatal(err)
+	}
+}
+
+func TestOpenURLOnlyAllowsHTTP(t *testing.T) {
+	env := newEnv(t)
+	env.decode(env.do("POST", "/api/open-url", map[string]any{"url": "https://github.com/anik-amd/playtime"}), &map[string]bool{})
+	if len(env.opened) != 1 || env.opened[0] != "https://github.com/anik-amd/playtime" {
+		t.Fatalf("opened = %v", env.opened)
+	}
+	for _, raw := range []string{"", "file:///C:/Windows/System32/cmd.exe", "javascript:alert(1)", "mailto:a@b.c", "not a url"} {
+		if rec := env.do("POST", "/api/open-url", map[string]any{"url": raw}); rec.Code != http.StatusBadRequest {
+			t.Fatalf("url %q status = %d, want 400", raw, rec.Code)
+		}
+	}
+	if len(env.opened) != 1 {
+		t.Fatalf("invalid urls were opened: %v", env.opened)
 	}
 }
 
