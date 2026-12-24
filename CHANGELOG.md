@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.1 - 2026-12-24
+
+### Added
+
+- A Code link to the GitHub repository under the version in the sidebar.
+
+### Changed
+
+- "Jump back in" on Overview now shows only games with Playing status.
+
+### Fixed
+
+- Manual and backfilled sessions can now be longer than 24 hours.
+- Adding the first session to a game sets the game's start date to that session.
+- Search detail cover art fits its placeholder with no gap at the top.
+- The Timeline tab badge counts a session and its paired note as one entry, matching the list.
+
 ## 0.3.0 - 2026-12-21
 
 ### Added
