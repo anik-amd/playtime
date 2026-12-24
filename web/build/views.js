@@ -132,7 +132,7 @@ function renderOverview(view) {
     .sort((a, b) => b.secs - a.secs)
     .slice(0, 5);
   const recentGames = S.games
-    .filter(g => g.lastPlayed)
+    .filter(g => g.status === "playing" && g.lastPlayed)
     .sort((a, b) => new Date(b.lastPlayed) - new Date(a.lastPlayed))
     .slice(0, 6);
   const recent = [...S.segments].sort((a, b) => new Date(b.start) - new Date(a.start)).slice(0, 8);
