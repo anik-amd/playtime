@@ -67,11 +67,12 @@ The Steam Store API is the default metadata source and needs no key. TheGamesDB 
 
 - Never commit signing material, build output, or `.taste-skill/` scratch.
 - One feature per commit.
-- **Never commit or push unless the user explicitly asks.** If work is done and no commit was requested, stop and report.
+- **Commit and push each completed change to `dev`** so it is saved and the dev build can be handed over for review. Never commit or push to `master`, and never tag a release, without an explicit request.
 
 ## Branches and releases
 
 - Do feature work on the `dev` branch; `master` is the stable line. CI runs on `master` pushes and pull requests to it, not on every `dev` push.
+- After each change: build `dist\playtime-dev.exe`, commit and push to `dev`, deploy that dev build to the installed exe, and restart it for the user to check (the app then shows version `0.3.0` with the `dev` tag).
 - **Never release per change.** Batch work on `dev`; bump `app.Version`, add the `CHANGELOG.md` section, merge into `master`, and tag `v<version>` only when the user asks for a release or a significant batch is finished. Until then `app.Version` stays at the last released version.
 - Release: merge `dev` into `master`, tag `v<version>`, push the tag. The release workflow builds the Windows zip and publishes a GitHub release from the matching changelog section.
 
