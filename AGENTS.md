@@ -72,7 +72,8 @@ The Steam Store API is the default metadata source and needs no key. TheGamesDB 
 ## Branches and releases
 
 - Do feature work on the `dev` branch; `master` is the stable line. CI runs on `master` pushes and pull requests to it, not on every `dev` push.
-- After each change: build `dist\playtime-dev.exe`, commit and push to `dev`, deploy that dev build to the installed exe, and restart it for the user to check (the app then shows version `0.3.0` with the `dev` tag).
+- After each change: build `dist\playtime-dev.exe`, commit and push to `dev`, deploy that dev build to the installed exe, and restart it for the user to check (the app then shows the last released version with the `dev` tag).
+- Add a `Changelog: <user-facing line>` trailer to each user-visible commit on `dev`; skip internal commits (docs, tests, refactors, CI). At release, collect the trailers since the last tag with `git log v<last>..dev` into `CHANGELOG.md` under Added/Changed/Fixed, and review commits without trailers so nothing is missed.
 - **Never release per change.** Batch work on `dev`; bump `app.Version`, add the `CHANGELOG.md` section, merge into `master`, and tag `v<version>` only when the user asks for a release or a significant batch is finished. Until then `app.Version` stays at the last released version.
 - Release: merge `dev` into `master`, tag `v<version>`, push the tag. The release workflow builds the Windows zip and publishes a GitHub release from the matching changelog section.
 

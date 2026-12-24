@@ -42,6 +42,13 @@ Events are appended to `events\<deviceId>\<YYYY-MM-DD>.jsonl` under the OneDrive
 - [x] Phase 11: Motion + polish
 - [x] Phase 12: Ship
 
+## Workflow
+
+- Iterate on `dev` against the isolated dev instance (`dist\playtime-dev.exe -data %TEMP%\opencode\pt-demo -config %TEMP%\opencode\pt-dev-config.json -port 8098 -no-open`). Never use production data or config for development.
+- After each change: build `dist\playtime-dev.exe`, commit and push to `dev`, deploy it to `%LOCALAPPDATA%\Programs\playtime\playtime.exe`, gracefully quit and restart the installed app, and confirm `http://127.0.0.1:8099/api/state` responds. The dev build shows the `dev` tag in the sidebar and a badge on the tray icon.
+- Tag user-visible commits with a `Changelog: <user-facing line>` trailer (one plain-language sentence; no internal file or implementation jargon). Internal commits such as docs, tests, refactors, and CI omit the trailer.
+- When releasing: bump `app.Version`, add the `CHANGELOG.md` section from `git log v<last>..dev` trailers (reviewing commits without trailers), merge `dev` into `master`, tag `v<version>`, push the tag, and redeploy production from `gh release download <tag> -p playtime-windows-amd64.zip` — never from `dist\playtime-dev.exe`.
+
 ## Decisions
 
 - SQLite dropped — startup replays the JSONL event log into memory.
