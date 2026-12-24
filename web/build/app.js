@@ -129,9 +129,12 @@ function renderNow() {
   }
   box.hidden = false;
   box.classList.toggle("is-paused", paused);
+  const thumb = S.now && S.now.gameId
+    ? gameThumb(S.now.gameId, "side-now-thumb")
+    : `<span class="side-now-icon" aria-hidden="true">${icon(paused ? "pause" : "library", "icon-sm")}</span>`;
   if (paused) {
     box.innerHTML = `
-      <span class="side-now-icon" aria-hidden="true">${icon("pause", "icon-sm")}</span>
+      ${thumb}
       <span class="side-now-text">
         <span class="side-now-label">Tracking paused</span>
         <span class="side-now-name">${S.now ? esc(S.now.name) : "Not counting playtime"}</span>
@@ -139,7 +142,7 @@ function renderNow() {
     return;
   }
   box.innerHTML = `
-    <span class="side-now-icon" aria-hidden="true">${icon("library", "icon-sm")}</span>
+    ${thumb}
     <span class="side-now-text">
       <span class="side-now-label"><span class="side-now-live"></span>Now playing</span>
       <span class="side-now-name">${esc(S.now.name)}</span>
