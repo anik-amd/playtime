@@ -1,16 +1,18 @@
-.cover-strip { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
+.cover-strip { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.cover-strip::-webkit-scrollbar { display: none; }
 .cover-card { position: relative; display: flex; flex-direction: column; gap: 6px; flex: 0 0 150px; min-width: 0; text-decoration: none; color: inherit; border-radius: 8px; animation: cover-in var(--t-ui) var(--ease) both; scroll-snap-align: start; }
 .cover-art { position: relative; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: var(--cds-layer-02); border: 1px solid var(--cds-border-subtle); display: grid; place-items: center; font-weight: 600; color: var(--cds-text-secondary); transition: border-color var(--t-fast) var(--ease); }
-.cover-art::after { content: ""; position: absolute; inset: auto 0 0; height: 45%; background: linear-gradient(transparent, rgba(0, 0, 0, 0.45)); opacity: 0; transition: opacity var(--t-fast) var(--ease); pointer-events: none; }
+.cover-art::after { content: ""; position: absolute; inset: auto 0 0; height: 55%; background: linear-gradient(transparent, rgba(0, 0, 0, 0.62)); opacity: 0; transition: opacity var(--t-fast) var(--ease); pointer-events: none; }
 .cover-art img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-ui) var(--ease); }
 .cover-card:hover .cover-art, .cover-card:focus-within .cover-art { border-color: var(--cds-border-strong); }
 .cover-card:hover .cover-art img, .cover-card:focus-within .cover-art img { transform: scale(1.05); }
 .cover-card:hover .cover-art::after, .cover-card:focus-within .cover-art::after { opacity: 1; }
 .cover-card.is-live .cover-art { border-color: var(--accent); }
 .cover-live { position: absolute; top: 8px; left: 8px; z-index: 1; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 30%, transparent); animation: side-now-blink 1.1s steps(2, end) infinite; }
-.cover-launch { position: absolute; right: 8px; bottom: 8px; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #161616; opacity: 0; transform: translateY(4px); transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), filter var(--t-fast) var(--ease); cursor: pointer; }
+.cover-launch { position: absolute; right: 8px; bottom: 8px; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); border: 1px solid rgba(255, 255, 255, 0.4); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5); color: #161616; opacity: 0; transform: translateY(6px) scale(0.85); transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), background var(--t-fast) var(--ease); cursor: pointer; }
+.cover-launch .icon { width: 18px; height: 18px; }
 .cover-card:hover .cover-launch, .cover-card:focus-within .cover-launch { opacity: 1; transform: none; }
-.cover-launch:hover { filter: brightness(1.1); }
+.cover-launch:hover { background: #ffffff; transform: scale(1.12); }
 .cover-launch:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
 @media (hover: none) {
   .cover-launch, .cover-art::after { opacity: 1; transform: none; }
