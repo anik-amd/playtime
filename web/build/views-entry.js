@@ -121,7 +121,7 @@ function openEntryDialog(gameId, edit) {
       <div class="field">
         <label>Duration</label>
         <div class="duration-row">
-          <div class="duration-box"><span class="duration-label">hours</span><input class="input" name="hours" type="number" min="0" max="24" value="${editing ? hoursVal : 1}"></div>
+          <div class="duration-box"><span class="duration-label">hours</span><input class="input" name="hours" type="number" min="0" value="${editing ? hoursVal : 1}"></div>
           <div class="duration-box"><span class="duration-label">minutes</span><input class="input" name="minutes" type="number" min="0" max="59" value="${editing ? minsVal : 0}"></div>
         </div>
       </div>
