@@ -75,6 +75,21 @@ func (e *testEnv) decode(rec *httptest.ResponseRecorder, v any) {
 	}
 }
 
+func TestFirstSessionSetsGameStartedAt(t *testing.T) {
+	env := newEnv(t)
+	var created GameView
+	env.decode(env.do("POST", "/api/games", map[string]any{"name": "Milki Delivery"}), &created)
+	if created.StartedAt != nil {
+		t.Fatalf("new game startedAt = %v", created.StartedAt)
+	}
+	start := time.Date(2026, 12, 14, 18, 30, 0, 0, time.UTC)
+	env.decode(env.do("POST", "/api/games/"+created.ID+"/sessions", map[string]any{"start": start, "seconds": 2700, "source": "backfill"}), &store.Segment{})
+	g, _ := env.st.Game(created.ID)
+	if g.StartedAt == nil || !g.StartedAt.Equal(start) {
+		t.Fatalf("startedAt = %v, want %v", g.StartedAt, start)
+	}
+}
+
 func TestGameSessionJournalFlow(t *testing.T) {
 	env := newEnv(t)
 	rec := env.do("POST", "/api/games", map[string]any{"name": "  "})

@@ -108,3 +108,38 @@ func TestStoreRoundTrip(t *testing.T) {
 		t.Fatal("reopen lost game")
 	}
 }
+
+func TestFirstSegmentSetsStartedAt(t *testing.T) {
+	dir := t.TempDir()
+	st, err := Open(dir, "dev1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SaveGame(Game{ID: "g1", Name: "Milki Delivery"}); err != nil {
+		t.Fatal(err)
+	}
+	first := time.Date(2026, 12, 14, 18, 30, 0, 0, time.UTC)
+	if err := st.AddSegment(Segment{ID: "s1", GameID: "g1", Start: first, Seconds: 2700, Source: SourceBackfill}); err != nil {
+		t.Fatal(err)
+	}
+	g, _ := st.Game("g1")
+	if g.StartedAt == nil || !g.StartedAt.Equal(first) {
+		t.Fatalf("startedAt = %v, want %v", g.StartedAt, first)
+	}
+	second := first.Add(48 * time.Hour)
+	if err := st.AddSegment(Segment{ID: "s2", GameID: "g1", Start: second, Seconds: 900, Source: SourceManual}); err != nil {
+		t.Fatal(err)
+	}
+	g, _ = st.Game("g1")
+	if !g.StartedAt.Equal(first) {
+		t.Fatalf("startedAt changed to %v", g.StartedAt)
+	}
+	st2, err := Open(dir, "dev1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g2, _ := st2.Game("g1")
+	if g2.StartedAt == nil || !g2.StartedAt.Equal(first) {
+		t.Fatalf("replay startedAt = %v, want %v", g2.StartedAt, first)
+	}
+}

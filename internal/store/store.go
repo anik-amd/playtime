@@ -87,6 +87,18 @@ func (s *Store) DeleteJournal(id string) error {
 }
 
 func (s *Store) AddSegment(seg Segment) error {
+	if g, ok := s.Game(seg.GameID); ok && g.StartedAt == nil {
+		start := seg.Start
+		for _, existing := range s.SegmentsFor(seg.GameID) {
+			if existing.Start.Before(start) {
+				start = existing.Start
+			}
+		}
+		g.StartedAt = &start
+		if err := s.SaveGame(g); err != nil {
+			return err
+		}
+	}
 	return s.Apply(Event{Kind: KindSegment, Segment: &seg})
 }
 
