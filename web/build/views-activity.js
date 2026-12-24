@@ -44,7 +44,7 @@ function timelineItemHtml(e) {
   const action = e.kind === "session"
     ? `<button class="btn btn-ghost btn-icon btn-sm" data-edit-session="${esc(e.id)}" aria-label="Edit session" title="Edit session">${icon("edit", "icon-sm")}</button>`
     : `<button class="btn btn-ghost btn-icon btn-sm" data-edit-journal="${esc(e.id)}" aria-label="Edit journal entry" title="Edit journal entry">${icon("edit", "icon-sm")}</button>`;
-  const name = `<span class="tl-name">${esc(gameName(e.gameId))}${action}</span>`;
+  const name = `<span class="tl-name"><a class="tl-game" data-nav="#/game/${esc(e.gameId)}" role="link" tabindex="0">${esc(gameName(e.gameId))}</a>${action}</span>`;
   const main = e.kind === "session"
     ? `<span class="tl-main">${name}<span class="tl-meta">${sourceLabel(e.source)}</span>${e.note ? `<span class="tl-preview">${esc(notePreview(e.note))}</span>` : ""}</span>`
     : `<span class="tl-main">${name}<span class="tl-preview">${esc(notePreview(e.body))}</span></span>`;
