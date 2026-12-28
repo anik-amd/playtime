@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.2 - 2026-12-28
+
+### Added
+
+- Overview's "Playing" shelf replaces "Jump back in": all playing games in a 150px horizontal, scrollable row with a hover launch button for games with an executable and a live cue for the active game.
+- Game names in the timeline link to their game page.
+
+### Changed
+
+- The sidebar now-playing card shows the game's cover art in a larger, higher-contrast icon; the duplicate now-playing card on Overview was removed.
+- The launch button's hover effect is more prominent, and the shelf's scrollbar is hidden while scrolling stays available.
+- External links show a pointer cursor on hover instead of a text cursor.
+
+### Fixed
+
+- External links no longer show a URL preview bubble on hover.
+
 ## 0.3.1 - 2026-12-24
 
 ### Added
