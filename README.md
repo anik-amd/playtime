@@ -1,18 +1,19 @@
 # playtime
 
-Lightweight game playtime tracker and library for Windows. Tracks what you play and for how long, keeps ratings, statuses, a journal per game, and renders stats in a local dashboard.
+Lightweight game tracker and library for Windows.
+
+[![CI](https://github.com/anik-amd/playtime/actions/workflows/ci.yml/badge.svg)](https://github.com/anik-amd/playtime/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/anik-amd/playtime)](https://github.com/anik-amd/playtime/releases/latest) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+Track the games you're obsessed with and how long you've wasted your life on them. See insights into your gaming habits, browse a clean, minimal library, and launch games with a single click.
 
 ## Features
 
-- Foreground session tracking with idle and alt-tab grace rules
+- Gaming session tracking with idle and alt-tab grace rules
 - Library tabs for Playing, Played (completed, paused, abandoned), and Wishlist, with ratings, dates, install state, covers, filters, and sort
-- Top-bar game search backed by the keyless Steam Store API, with an optional TheGamesDB tier for retro and emulated titles, to preview details or add a game directly as Wishlist, Playing, Completed, Paused, or Abandoned
+- Game search backed by the keyless Steam Store API, with an optional TheGamesDB tier for retro and emulated titles, to preview details or add a game directly to the library
 - Per-game journal rendered from a small built-in markdown dialect
-- Now-playing indicator in the sidebar and tray tooltip
-- Insights: playtime calendar, hour by weekday matrix, game share, session length, records
-- Three themes (System, Light, Dark) cycled from a single sidebar footer button, with a collapsible sidebar
-- Event-log storage in `<Documents>\playtime\`, local-only config in `%LOCALAPPDATA%\playtime`
-- Metadata and cover art from Steam with no key, plus optional TheGamesDB for games not on Steam
+- View insights with a playtime calendar, hour-by-weekday matrix, game share, session length, and records
+- Dark theme for late-night sessions
 
 ## Install
 
@@ -58,7 +59,3 @@ The binary needs nothing else to run. Data lives in `<Documents>\playtime\` (syn
 ## Metadata
 
 Steam metadata and cover art work out of the box with no account or key. For retro, emulated, or delisted games that are not on Steam, add an optional TheGamesDB API key (Settings → Metadata); keys are free at thegamesdb.net. The key is stored locally in `%LOCALAPPDATA%\playtime\config.json` and never synced. Paste keys only into the app's Settings → Metadata field (or add them to that local config file), never into chat, source files, or commits. The tracker itself makes no network calls; only an explicit metadata search or cover download does. Game data from Steam and TheGamesDB.
-
-## License
-
-MIT
