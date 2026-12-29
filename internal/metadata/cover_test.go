@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -72,6 +73,40 @@ func TestDownloadCoverRejectsInvalidURLs(t *testing.T) {
 		}
 	}
 }
+
+func TestDownloadResultCoverUsesOnlyTheChosenRecord(t *testing.T) {
+	var hits atomic.Int32
+	c := New("")
+	c.pace = 0
+	c.http = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		hits.Add(1)
+		return &http.Response{
+			StatusCode: http.StatusNotFound,
+			Body:       io.NopCloser(strings.NewReader("not found")),
+			Header:     make(http.Header),
+			Request:    r,
+		}, nil
+	})}
+	dir := t.TempDir()
+	name, err := c.DownloadResultCover(context.Background(), Result{Name: "Rock Bottom"}, dir)
+	if err != nil || name != "" {
+		t.Fatalf("empty cover = %q, %v", name, err)
+	}
+	if hits.Load() != 0 {
+		t.Fatalf("empty cover made %d requests", hits.Load())
+	}
+	name, err = c.DownloadResultCover(context.Background(), Result{Name: "Rock Bottom", CoverURL: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4297840/library_600x900.jpg"}, dir)
+	if err == nil || name != "" {
+		t.Fatalf("missing cover = %q, %v", name, err)
+	}
+	if hits.Load() != 1 {
+		t.Fatalf("missing cover made %d requests, want 1", hits.Load())
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestDownloadCoverRejectsNonImage(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

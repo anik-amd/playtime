@@ -41,6 +41,13 @@ func (c *Client) DownloadCover(ctx context.Context, coverURL, dir string) (strin
 	return c.downloadCover(ctx, coverURL, dir)
 }
 
+func (c *Client) DownloadResultCover(ctx context.Context, res Result, dir string) (string, error) {
+	if strings.TrimSpace(res.CoverURL) == "" {
+		return "", nil
+	}
+	return c.DownloadCover(ctx, res.CoverURL, dir)
+}
+
 func (c *Client) downloadCover(ctx context.Context, coverURL, dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err

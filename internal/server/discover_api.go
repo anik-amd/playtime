@@ -31,39 +31,11 @@ func (s *Server) resolveCover(ctx context.Context, res metadata.Result) (string,
 	if client == nil {
 		return "", ""
 	}
-	lastErr := ""
-	if res.CoverURL != "" {
-		name, err := client.DownloadCover(ctx, res.CoverURL, s.opts.CoversDir)
-		if err == nil {
-			return name, ""
-		}
-		lastErr = err.Error()
-	}
-	other := metadata.SourceTGDB
-	if res.Source == metadata.SourceTGDB {
-		other = metadata.SourceSteam
-	}
-	results, err := client.Search(ctx, res.Name)
+	name, err := client.DownloadResultCover(ctx, res, s.opts.CoversDir)
 	if err != nil {
-		return "", lastErr
+		return "", err.Error()
 	}
-	for _, candidate := range results {
-		if candidate.Source != other {
-			continue
-		}
-		if detail, err := client.Detail(ctx, candidate.Source, candidate.SourceID); err == nil {
-			candidate = mergeMetadata(candidate, detail)
-		}
-		if candidate.CoverURL == "" {
-			continue
-		}
-		name, err := client.DownloadCover(ctx, candidate.CoverURL, s.opts.CoversDir)
-		if err == nil {
-			return name, ""
-		}
-		lastErr = err.Error()
-	}
-	return "", lastErr
+	return name, ""
 }
 
 func validAddStatus(status store.GameStatus) bool {
