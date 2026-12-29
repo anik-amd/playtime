@@ -23,8 +23,13 @@ func trackLoop(st *store.Store, getCfg func() app.Config, setNow func(*server.No
 		if engine == nil || newSig != sig {
 			rules := make([]tracker.Rule, 0, len(games))
 			for _, g := range games {
-				if g.ExePath != "" {
-					rules = append(rules, tracker.Rule{GameID: g.ID, ExePath: g.ExePath, TitlePattern: g.TitlePattern})
+				if g.ExePath != "" || g.TitlePattern != "" {
+					rules = append(rules, tracker.Rule{
+						GameID:       g.ID,
+						ExePath:      g.ExePath,
+						TitlePattern: g.TitlePattern,
+						TitleOnly:    g.MatchByTitle || g.ExePath == "",
+					})
 				}
 			}
 			m, _ := tracker.NewMatcher(rules)
@@ -106,6 +111,7 @@ func gameSignature(games []store.Game, graceSeconds int) string {
 		b.WriteByte('|')
 		b.WriteString(g.TitlePattern)
 		b.WriteByte('|')
+		fmt.Fprintf(&b, "titleOnly:%t|", g.MatchByTitle || g.ExePath == "")
 		b.WriteString(g.UpdatedAt.String())
 		b.WriteByte('\n')
 	}

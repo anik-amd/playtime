@@ -102,3 +102,13 @@ func TestTodaySecondsCountsOnlyToday(t *testing.T) {
 		t.Fatalf("todaySeconds = %d, want 1200", got)
 	}
 }
+
+func TestGameSignatureIncludesTitleMatchMode(t *testing.T) {
+	g := store.Game{ID: "g1", Name: "Dawn", ExePath: `C:\Games\stub.exe`, TitlePattern: `(?i)dawn`}
+	a := gameSignature([]store.Game{g}, 60)
+	g.MatchByTitle = true
+	b := gameSignature([]store.Game{g}, 60)
+	if a == b {
+		t.Fatal("signature did not change with matchByTitle")
+	}
+}

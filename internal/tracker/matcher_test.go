@@ -59,3 +59,53 @@ func TestMatcherRequiresSameExe(t *testing.T) {
 		t.Fatalf("case-insensitive path match failed: %q %v", id, ok)
 	}
 }
+
+func TestMatcherTitleOnlyMatchesChildProcess(t *testing.T) {
+	stub := `C:\Games\20 Minutes Till Dawn\20 Minutes Till Dawn.exe`
+	child := `C:\Games\20 Minutes Till Dawn\20MinuteTillDawn\MinutesTillDawn.exe`
+	m, err := NewMatcher([]Rule{
+		{GameID: "dawn", ExePath: stub, TitlePattern: `(?i)20 minutes till dawn`, TitleOnly: true},
+		{GameID: "noexe", TitlePattern: `(?i)before install`},
+		{GameID: "empty"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, exe := range []string{stub, child, `C:\Other\anything.exe`} {
+		if id, ok := m.Match(exe, "20 Minutes Till Dawn"); !ok || id != "dawn" {
+			t.Errorf("%s: got (%q, %v), want dawn", exe, id, ok)
+		}
+	}
+	if id, ok := m.Match(child, "Before Install"); !ok || id != "noexe" {
+		t.Fatalf("empty exe title rule: got (%q, %v)", id, ok)
+	}
+	if _, ok := m.Match(child, "Settings"); ok {
+		t.Fatal("matched wrong title")
+	}
+}
+
+func TestMatcherRuleTiers(t *testing.T) {
+	emu := `C:\Emu\ppsspp.exe`
+	other := `C:\Games\other.exe`
+	m, err := NewMatcher([]Rule{
+		{GameID: "generic", ExePath: emu},
+		{GameID: "title", TitlePattern: `(?i)ridge racer`, TitleOnly: true},
+		{GameID: "specific", ExePath: emu, TitlePattern: `(?i)underground`},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		exe, title, want string
+	}{
+		{emu, "PPSSPP - Need for Speed Underground", "specific"},
+		{other, "Ridge Racer", "title"},
+		{emu, "Ridge Racer", "title"},
+		{emu, "PPSSPP - Settings", "generic"},
+	}
+	for _, tc := range cases {
+		if id, ok := m.Match(tc.exe, tc.title); !ok || id != tc.want {
+			t.Errorf("%s / %q: got (%q, %v), want %s", tc.exe, tc.title, id, ok, tc.want)
+		}
+	}
+}

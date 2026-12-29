@@ -8,6 +8,7 @@ function openGameDialog(existing) {
   const generatedPattern = storedPattern.startsWith("(?i)");
   const patternText = generatedPattern ? storedPattern.slice(4) : storedPattern;
   const patternRegex = storedPattern !== "" && !generatedPattern;
+  const matchByTitle = !!g.matchByTitle || (!(g.exePath || "").trim() && !!storedPattern);
   const meta = g.metadata || {};
   let pendingResult = null;
   let pendingCover = null;
@@ -24,6 +25,7 @@ function openGameDialog(existing) {
     <div class="field"><label for="dlg-pattern">Window title contains</label>
       <input class="input" name="titlePattern" id="dlg-pattern" value="${esc(patternText)}">
       <label class="check-row"><input type="checkbox" id="dlg-pattern-regex" ${patternRegex ? "checked" : ""}>Advanced: treat as regex</label>
+      <label class="check-row"><input type="checkbox" id="dlg-match-title" ${matchByTitle ? "checked" : ""}>Match by window title (ignore executable) — for launcher games</label>
     </div>
     <div class="field"><label for="dlg-args">Launch arguments (optional)</label><input class="input" name="exeArgs" id="dlg-args" value="${esc(g.exeArgs || "")}"></div>
     <div class="grid-2">
@@ -92,7 +94,10 @@ function openGameDialog(existing) {
     };
     const rawPattern = String(fd.get("titlePattern") || "").trim();
     const advancedPattern = document.getElementById("dlg-pattern-regex").checked;
+    const titleOnly = document.getElementById("dlg-match-title").checked;
+    if (titleOnly && !rawPattern) throw new Error("Enter a window title to match by title.");
     fields.titlePattern = rawPattern ? (advancedPattern ? rawPattern : "(?i)" + escapeRegex(rawPattern)) : "";
+    fields.matchByTitle = titleOnly;
     if (existing) fields.metadata = metadataPayload(fd, meta);
     let saved;
     if (existing) {

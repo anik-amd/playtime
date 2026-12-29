@@ -45,6 +45,7 @@ type Game struct {
 	ExePath      string     `json:"exePath,omitempty"`
 	ExeArgs      string     `json:"exeArgs,omitempty"`
 	TitlePattern string     `json:"titlePattern,omitempty"`
+	MatchByTitle bool       `json:"matchByTitle,omitempty"`
 	InstallPath  string     `json:"installPath,omitempty"`
 	Notes        string     `json:"notes,omitempty"`
 	Metadata     Metadata   `json:"metadata"`

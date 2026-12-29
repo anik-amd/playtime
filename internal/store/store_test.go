@@ -37,6 +37,26 @@ func TestLogAppendAndReplay(t *testing.T) {
 	}
 }
 
+func TestMatchByTitleSurvivesReplay(t *testing.T) {
+	dir := t.TempDir()
+	st, err := Open(dir, "dev1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := Game{ID: "g1", Name: "Dawn", ExePath: `C:\Games\stub.exe`, TitlePattern: `(?i)dawn`, MatchByTitle: true}
+	if err := st.SaveGame(g); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := Open(dir, "dev1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := reopened.Game("g1")
+	if !ok || !got.MatchByTitle || got.TitlePattern != `(?i)dawn` {
+		t.Fatalf("replayed = %+v, ok = %t", got, ok)
+	}
+}
+
 func TestReplayIdempotent(t *testing.T) {
 	dir := t.TempDir()
 	log := NewLog(dir, "dev1")

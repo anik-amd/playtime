@@ -9,6 +9,7 @@ type Rule struct {
 	GameID       string
 	ExePath      string
 	TitlePattern string
+	TitleOnly    bool
 }
 
 type Matcher struct {
@@ -16,18 +17,22 @@ type Matcher struct {
 }
 
 type compiled struct {
-	gameID string
-	exe    string
-	title  *regexp.Regexp
+	gameID    string
+	exe       string
+	title     *regexp.Regexp
+	titleOnly bool
 }
 
 func NewMatcher(rules []Rule) (*Matcher, error) {
 	m := &Matcher{}
+	var byTitle []compiled
 	var generic []compiled
 	for _, r := range rules {
+		exe := normalizePath(r.ExePath)
 		c := compiled{
-			gameID: r.GameID,
-			exe:    normalizePath(r.ExePath),
+			gameID:    r.GameID,
+			exe:       exe,
+			titleOnly: r.TitleOnly || exe == "",
 		}
 		if strings.TrimSpace(r.TitlePattern) != "" {
 			re, err := regexp.Compile(r.TitlePattern)
@@ -35,11 +40,18 @@ func NewMatcher(rules []Rule) (*Matcher, error) {
 				continue
 			}
 			c.title = re
-			m.rules = append(m.rules, c)
+			if c.titleOnly {
+				byTitle = append(byTitle, c)
+			} else {
+				m.rules = append(m.rules, c)
+			}
 			continue
 		}
-		generic = append(generic, c)
+		if c.exe != "" {
+			generic = append(generic, c)
+		}
 	}
+	m.rules = append(m.rules, byTitle...)
 	m.rules = append(m.rules, generic...)
 	return m, nil
 }
@@ -47,7 +59,7 @@ func NewMatcher(rules []Rule) (*Matcher, error) {
 func (m *Matcher) Match(exePath, title string) (string, bool) {
 	exe := normalizePath(exePath)
 	for _, r := range m.rules {
-		if r.exe != exe {
+		if !r.titleOnly && r.exe != exe {
 			continue
 		}
 		if r.title != nil && !r.title.MatchString(title) {
