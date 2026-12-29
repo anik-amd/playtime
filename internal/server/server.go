@@ -54,6 +54,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/games/{id}/sessions", s.handleAddSession)
 	mux.HandleFunc("POST /api/games/{id}/journal", s.handleSaveJournal)
 	mux.HandleFunc("POST /api/games/{id}/refresh", s.handleRefreshMetadata)
+	mux.HandleFunc("POST /api/games/{id}/cover", s.handleUploadCover)
+	mux.HandleFunc("DELETE /api/games/{id}/cover", s.handleRemoveCover)
 	mux.HandleFunc("DELETE /api/journal/{id}", s.handleDeleteJournal)
 	mux.HandleFunc("DELETE /api/sessions/{id}", s.handleDeleteSession)
 	mux.HandleFunc("POST /api/launch", s.handleLaunch)

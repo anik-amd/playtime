@@ -29,38 +29,6 @@ func (s *Server) handleGame(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (s *Server) handleSaveGame(w http.ResponseWriter, r *http.Request) {
-	var g store.Game
-	if err := json.NewDecoder(r.Body).Decode(&g); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid body")
-		return
-	}
-	if strings.TrimSpace(g.Name) == "" {
-		writeError(w, http.StatusBadRequest, "name required")
-		return
-	}
-	if g.ID == "" {
-		g.ID = store.NewID()
-		g.CreatedAt = time.Now().UTC()
-	} else if existing, ok := s.opts.Store.Game(g.ID); ok {
-		if g.CreatedAt.IsZero() {
-			g.CreatedAt = existing.CreatedAt
-		}
-		if g.Metadata.SourceID == 0 && g.Metadata.CoverFile == "" {
-			g.Metadata = existing.Metadata
-		}
-		if g.Status == "" {
-			g.Status = existing.Status
-		}
-	}
-	if err := s.opts.Store.SaveGame(g); err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	saved, _ := s.opts.Store.Game(g.ID)
-	writeJSON(w, gameView(saved, s.opts.Store.SegmentsFor(saved.ID)))
-}
-
 func (s *Server) handleDeleteGame(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	for _, seg := range s.opts.Store.SegmentsFor(id) {

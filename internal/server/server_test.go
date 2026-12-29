@@ -21,6 +21,7 @@ type testEnv struct {
 	saves  int
 	auto   []bool
 	opened []string
+	covers string
 	quit   chan struct{}
 }
 
@@ -30,11 +31,11 @@ func newEnv(t *testing.T) *testEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := &testEnv{t: t, st: st, cfg: app.DefaultConfig(), quit: make(chan struct{}, 1)}
+	env := &testEnv{t: t, st: st, cfg: app.DefaultConfig(), covers: t.TempDir(), quit: make(chan struct{}, 1)}
 	env.h = New(Options{
 		Store:     st,
 		Config:    func() app.Config { return env.cfg },
-		CoversDir: t.TempDir(),
+		CoversDir: env.covers,
 		Save: func(c app.Config) error {
 			env.cfg = c
 			env.saves++
