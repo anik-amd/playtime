@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.3 - 2026-12-30
+
+### Added
+
+- Edit game now lets you choose or remove a cover image and edit the game's description, developer, publisher, release date, genres, and platforms.
+- Games added before installation and games whose launcher spawns a different executable can now be tracked by window title.
+
+### Fixed
+
+- Games without a cover from their chosen metadata source no longer get unrelated artwork from another provider.
+
 ## 0.3.2 - 2026-12-28
 
 ### Added
